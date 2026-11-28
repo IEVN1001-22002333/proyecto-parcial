@@ -1,0 +1,136 @@
+<div class="adm-page">
+  <div class="adm-header">
+    <div>
+      <h1 class="adm-title">Inventario de muebles</h1>
+      <p class="adm-subtitle">Existencias de muebles terminados. Los pedidos apartan piezas al crearse.</p>
+    </div>
+    <button type="button" (click)="mostrarForm = !mostrarForm" class="adm-btn adm-btn-primary">+ Movimiento</button>
+  </div>
+
+  @if (mensaje) { <p class="adm-alert adm-alert-ok" role="status">{{ mensaje }}</p> }
+  @if (error && !mostrarForm) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+
+  @if (mostrarForm) {
+    <app-modal titulo="Registrar movimiento de mueble" ancho="max-w-2xl" [cerrarAlFondo]="false" (cerrar)="mostrarForm = false">
+      <form (ngSubmit)="registrar()" class="space-y-5">
+        @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="adm-field">Producto
+            <select name="producto" [(ngModel)]="mov.producto_id" class="adm-input">
+              <option value="">Selecciona</option>
+              @for (e of existencias; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+            </select>
+          </label>
+          <label class="adm-field">Tipo
+            <select name="tipo" [(ngModel)]="mov.tipo" class="adm-input">
+              <option value="entrada">Entrada</option>
+              <option value="salida">Salida</option>
+            </select>
+          </label>
+          <label class="adm-field">Cantidad
+            <input type="number" min="1" name="cantidad" [(ngModel)]="mov.cantidad" class="adm-input" />
+          </label>
+          <label class="adm-field">Motivo
+            <input type="text" name="motivo" [(ngModel)]="mov.motivo" class="adm-input" />
+          </label>
+        </div>
+        <div class="adm-form-actions">
+          <button type="button" (click)="mostrarForm = false" class="adm-btn adm-btn-outline">Cancelar</button>
+          <button type="submit" class="adm-btn adm-btn-dark">Registrar</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  <app-pestanas [opciones]="pestanas" [(activa)]="vista" />
+
+  @if (vista === 'existencias') {
+  <section class="space-y-3">
+    <div class="adm-toolbar justify-between">
+      <h2 class="adm-section-title">Existencias de muebles</h2>
+      <input name="buscar" type="search" [ngModel]="buscar" (ngModelChange)="alBuscar($event)" placeholder="Buscar producto o SKU…" aria-label="Buscar" class="adm-input adm-search" />
+    </div>
+    <div class="adm-card">
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr><th>Producto</th><th>SKU</th><th>Disponible</th><th class="num">Apartado en pedidos</th><th class="num">Faltan para pedidos</th><th class="num">Mínimo</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            @for (e of pagExistencias.recortar(filtradas()); track e.id) {
+              <tr>
+                <td class="font-medium text-slate-900">{{ e.nombre }}</td>
+                <td class="text-slate-500">{{ e.sku }}</td>
+                <td>
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 tabular-nums">{{ e.stock }}</span>
+                    <div class="adm-progress w-32"><div [style.width.%]="ancho(e.stock)"></div></div>
+                  </div>
+                </td>
+                <td class="num">{{ e.apartado }}</td>
+                <td class="num">{{ e.faltante_pedidos }}</td>
+                <td class="num">{{ e.stock_minimo }}</td>
+                <td><span class="adm-badge" [class]="claseEstado(e.estado)">{{ etiqueta(e.estado) }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="adm-table-empty">Sin productos</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-paginador [paginacion]="pagExistencias" [total]="filtradas().length" />
+    </div>
+  </section>
+  }
+
+  @if (vista === 'reposicion') {
+  <section class="adm-card">
+    <div class="adm-card-head">
+      <div>
+        <h2 class="adm-card-title">Reposición prioritaria</h2>
+        <p class="adm-card-sub">{{ reposicion.length }} productos bajo mínimo</p>
+      </div>
+    </div>
+    <div class="adm-card-body">
+      @if (reposicion.length === 0) {
+        <p class="text-sm text-slate-400">Ningún mueble está bajo su mínimo.</p>
+      } @else {
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          @for (r of reposicion; track r.id) {
+            <div class="rounded-md border border-stone-200 p-4">
+              <p class="font-medium text-slate-900">{{ r.nombre }}</p>
+              <p class="text-sm text-slate-500">{{ r.stock }} disponibles / mínimo {{ r.stock_minimo }}</p>
+              <p class="mt-1 text-sm font-medium text-cc-red">Faltan {{ r.faltante }} unidades</p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+  }
+
+  @if (vista === 'movimientos') {
+  <section class="adm-card">
+    <div class="adm-card-head"><h2 class="adm-card-title">Movimientos de muebles</h2></div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th class="num">Cantidad</th><th>Motivo</th></tr></thead>
+        <tbody>
+          @for (m of pagMovimientos.recortar(movimientos); track m.id) {
+            <tr>
+              <td class="whitespace-nowrap">{{ m.fecha | date:'dd MMM yyyy HH:mm' }}</td>
+              <td>{{ m.producto }}</td>
+              <td class="capitalize">{{ m.tipo }}</td>
+              <td class="num">{{ m.cantidad }}</td>
+              <td class="text-slate-500">{{ m.motivo }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="adm-table-empty">Sin movimientos</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginador [paginacion]="pagMovimientos" [total]="movimientos.length" />
+  </section>
+  }
+</div>

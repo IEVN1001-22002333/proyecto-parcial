@@ -1,0 +1,152 @@
+<div class="adm-page">
+  <div class="adm-header">
+    <div>
+      <h1 class="adm-title">Pedidos</h1>
+      <p class="adm-subtitle">Seguimiento de pedidos y estados</p>
+    </div>
+    <button type="button" (click)="nuevoPedido()" class="adm-btn adm-btn-primary">+ Nuevo pedido</button>
+  </div>
+
+  @if (mensaje) { <p class="adm-alert adm-alert-ok" role="status">{{ mensaje }}</p> }
+  @if (aviso) { <p class="adm-alert border-amber-200 bg-amber-50 text-amber-800" role="status">{{ aviso }}</p> }
+  @if (error && !mostrarForm) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+
+  @if (mostrarForm) {
+    <app-modal [titulo]="editandoId ? 'Editar pedido' : 'Nuevo pedido'" ancho="max-w-3xl" [cerrarAlFondo]="false" (cerrar)="mostrarForm = false">
+      <form (ngSubmit)="guardar()" class="space-y-5">
+        @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <label class="adm-field">Cliente
+            <select name="cliente" [(ngModel)]="nuevo.cliente_id" [disabled]="!!editandoId" class="adm-input">
+              <option value="">Selecciona</option>
+              @for (c of clientes; track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
+            </select>
+          </label>
+          <label class="adm-field">Fecha de entrega
+            <input type="date" name="fecha_entrega" [(ngModel)]="nuevo.fecha_entrega" class="adm-input" />
+          </label>
+          <label class="adm-check self-end pb-2"><input type="checkbox" name="armado" [(ngModel)]="nuevo.armado_opcional" /> Armado opcional</label>
+          <label class="adm-field md:col-span-3">Dirección de entrega
+            <input name="direccion_entrega" [(ngModel)]="nuevo.direccion_entrega" maxlength="300" class="adm-input" />
+          </label>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-sm font-medium text-slate-700">Productos</p>
+          @for (item of nuevo.items; track $index) {
+            <div class="flex items-center gap-2">
+              <select [name]="'producto' + $index" [(ngModel)]="item.producto_id" aria-label="Producto" class="adm-input flex-1">
+                <option value="">Selecciona producto</option>
+                @for (p of productos; track p.id) { <option [value]="p.id">{{ p.nombre }} ({{ p.precio_base }} MXN)</option> }
+              </select>
+              <input type="number" min="1" [name]="'cantidad' + $index" [(ngModel)]="item.cantidad" aria-label="Cantidad" class="adm-input w-24" />
+              <button type="button" (click)="quitarItem($index)" class="adm-btn adm-btn-danger adm-btn-sm">Quitar</button>
+            </div>
+          }
+          <button type="button" (click)="agregarItem()" class="adm-btn adm-btn-outline adm-btn-sm">+ Producto</button>
+        </div>
+
+        <div class="adm-form-actions">
+          <button type="button" (click)="mostrarForm = false" class="adm-btn adm-btn-outline">Cancelar</button>
+          <button type="submit" class="adm-btn adm-btn-dark">Guardar</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  <div class="adm-toolbar">
+    <input [(ngModel)]="buscar" (ngModelChange)="alFiltrar()" name="buscar" type="search" placeholder="Buscar por folio o cliente…" aria-label="Buscar" class="adm-input adm-search" />
+    <select [(ngModel)]="filtroEstado" (ngModelChange)="alFiltrar()" name="filtro" aria-label="Filtrar por estado" class="adm-input w-auto">
+      <option value="">Todos los estados</option>
+      @for (e of estados; track e) { <option [value]="e">{{ etiqueta(e) }}</option> }
+    </select>
+  </div>
+
+  <div class="adm-card">
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Folio</th><th>Cliente</th><th>Fecha</th><th>Entrega sugerida</th><th class="num">Total</th><th>Estado</th><th class="num">Por fabricar</th><th class="text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of paginaPedidos; track p.id) {
+          <tr>
+            <td class="font-medium text-slate-900">{{ p.folio }}</td>
+            <td>{{ p.cliente }}</td>
+            <td>{{ p.fecha_pedido | date:'dd MMM yyyy' }}</td>
+            <td>{{ p.fecha_entrega ? (p.fecha_entrega | date:'dd MMM yyyy') : '—' }}</td>
+            <td class="num">{{ p.total | number:'1.2-2' }} MXN</td>
+            <td>
+              <select [ngModel]="p.estado" (ngModelChange)="cambiarEstado(p, $event)" [name]="'estado' + p.id" aria-label="Estado del pedido" [disabled]="opcionesEstado(p).length === 1" [class]="'adm-badge-select ' + claseEstado(p.estado)">
+                @for (e of opcionesEstado(p); track e) { <option [value]="e">{{ etiqueta(e) }}</option> }
+              </select>
+            </td>
+            <td class="num">{{ p.faltante > 0 ? p.faltante + ' pzas' : '—' }}</td>
+            <td>
+              <div class="adm-actions gap-2">
+                <button type="button" (click)="verDetalle(p)" class="adm-btn adm-btn-outline adm-btn-sm">Ver</button>
+                @if (puedeEditar(p)) { <button type="button" (click)="editar(p)" class="adm-btn adm-btn-outline adm-btn-sm">Editar</button> }
+                @if (p.tiene_entrega) {
+                  <a routerLink="/admin/entregas" class="adm-btn adm-btn-outline adm-btn-sm">Ver entrega</a>
+                } @else if (puedePlanearEntrega(p)) {
+                  <a routerLink="/admin/entregas" [queryParams]="{ planear: p.id }" class="adm-btn adm-btn-primary adm-btn-sm">Entrega</a>
+                }
+                @if (puedeEliminar(p)) { <button type="button" (click)="eliminar(p)" class="adm-btn adm-btn-danger adm-btn-sm">Eliminar</button> }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="adm-table-empty">Sin pedidos</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-paginador [paginacion]="paginacion" [total]="filtrados.length" />
+  </div>
+
+  <section class="adm-card">
+    <div class="adm-card-head">
+      <div>
+        <h2 class="adm-card-title">Distribución de esta vista</h2>
+        <p class="adm-card-sub">{{ resumen.cantidad }} pedidos · {{ resumen.monto | number:'1.0-0' }} MXN</p>
+      </div>
+    </div>
+    <div class="adm-card-body flex flex-wrap gap-2">
+      @for (d of distribucion(); track d.estado) {
+        <span class="adm-badge" [class]="claseEstado(d.estado)">{{ etiqueta(d.estado) }}: {{ d.cantidad }}</span>
+      } @empty {
+        <span class="text-sm text-slate-400">Sin datos</span>
+      }
+    </div>
+  </section>
+
+  @if (detalle) {
+    <app-modal [titulo]="'Pedido ' + detalle.pedido.folio" ancho="max-w-3xl" (cerrar)="detalle = null">
+      <dl class="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+        <div><dt class="adm-kpi-label">Estado</dt><dd class="mt-1"><span class="adm-badge" [class]="claseEstado(detalle.pedido.estado)">{{ etiqueta(detalle.pedido.estado) }}</span></dd></div>
+        <div><dt class="adm-kpi-label">Armado opcional</dt><dd class="mt-1">{{ detalle.pedido.armado_opcional ? 'Sí' : 'No' }}</dd></div>
+        <div><dt class="adm-kpi-label">Subtotal</dt><dd class="mt-1 tabular-nums">{{ detalle.pedido.subtotal }}</dd></div>
+        <div><dt class="adm-kpi-label">Descuento</dt><dd class="mt-1 tabular-nums">{{ detalle.pedido.descuento }}</dd></div>
+        <div><dt class="adm-kpi-label">Armado</dt><dd class="mt-1 tabular-nums">{{ detalle.pedido.costo_armado }}</dd></div>
+        <div><dt class="adm-kpi-label">Total (MXN)</dt><dd class="mt-1 font-semibold tabular-nums text-slate-900">{{ detalle.pedido.total }}</dd></div>
+        <div><dt class="adm-kpi-label">Entrega sugerida por el cliente</dt><dd class="mt-1">{{ detalle.pedido.fecha_entrega ? (detalle.pedido.fecha_entrega | date:'dd MMM yyyy') : 'Sin fecha sugerida' }}</dd></div>
+        <div class="col-span-2 md:col-span-3"><dt class="adm-kpi-label">Dirección de entrega</dt><dd class="mt-1">{{ detalle.pedido.direccion_entrega || 'Sin dirección registrada' }}</dd></div>
+      </dl>
+      <div class="adm-table-wrap rounded-md border border-stone-200">
+        <table class="adm-table">
+          <thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Apartadas</th><th class="num">Por fabricar</th><th class="num">Precio unitario</th></tr></thead>
+          <tbody>
+            @for (d of detalle.detalles; track $index) {
+              <tr><td>{{ d.producto }}</td><td class="num">{{ d.cantidad }}</td><td class="num">{{ d.cantidad_apartada }}</td><td class="num">{{ d.faltante }}</td><td class="num">{{ d.precio_unitario }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="adm-form-actions">
+        <button type="button" (click)="detalle = null" class="adm-btn adm-btn-outline">Cerrar</button>
+      </div>
+    </app-modal>
+  }
+</div>

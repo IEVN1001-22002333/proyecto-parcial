@@ -1,0 +1,136 @@
+<div class="adm-page">
+  <div class="adm-header">
+    <div>
+      <h1 class="adm-title">Dashboard</h1>
+      <p class="adm-subtitle">Resumen general de ventas y mercadeo</p>
+    </div>
+  </div>
+
+  @if (mensaje) { <p class="adm-alert adm-alert-ok">{{ mensaje }}</p> }
+  @if (error) { <p class="adm-alert adm-alert-error">{{ error }}</p> }
+
+  @if (datos) {
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+      <div class="adm-kpi">
+        <p class="adm-kpi-label">Ingresos del mes</p>
+        <p class="adm-kpi-value">{{ datos.ingresos_mes | number:'1.0-0' }} <span class="text-base font-medium text-slate-500">MXN</span></p>
+        <p class="adm-kpi-note">
+          @if (variacion) {
+            <span [class]="variacion.positiva ? 'font-semibold text-emerald-700' : 'font-semibold text-red-700'">{{ variacion.texto }}</span> vs mes anterior
+          } @else {
+            Sin mes anterior para comparar
+          }
+        </p>
+      </div>
+      <div class="adm-kpi">
+        <p class="adm-kpi-label">Pedidos activos</p>
+        <p class="adm-kpi-value">{{ datos.pedidos_activos }}</p>
+        <p class="adm-kpi-note">Pendientes, en producción, pagados y enviados</p>
+      </div>
+      <div class="adm-kpi">
+        <p class="adm-kpi-label">Ticket promedio</p>
+        <p class="adm-kpi-value">{{ datos.ticket_promedio.valor | number:'1.0-0' }} <span class="text-base font-medium text-slate-500">MXN</span></p>
+        <p class="adm-kpi-note">Meta {{ datos.ticket_promedio.meta | number:'1.0-0' }} MXN</p>
+      </div>
+      <div class="adm-kpi">
+        <p class="adm-kpi-label">Entregas a tiempo</p>
+        <p class="adm-kpi-value">{{ datos.entregas_a_tiempo_pct }}%</p>
+        <p class="adm-kpi-note">Sin daño en traslado: {{ datos.entregas_sin_dano_pct }}%</p>
+      </div>
+      <div class="adm-kpi">
+        <p class="adm-kpi-label">Calificación promedio</p>
+        <p class="adm-kpi-value">{{ datos.calificacion_promedio }} <span class="text-base font-medium text-slate-500">/ 5</span></p>
+        <p class="adm-kpi-note text-cc-amber">{{ estrellas || 'Sin calificaciones' }}</p>
+      </div>
+      <div class="adm-kpi">
+        <p class="adm-kpi-label">Pendiente de cobro</p>
+        <p class="adm-kpi-value">{{ datos.cobranza_mes.pendiente | number:'1.0-0' }} <span class="text-base font-medium text-slate-500">MXN</span></p>
+        <p class="adm-kpi-note">Cobrado este mes: {{ datos.cobranza_mes.cobrado | number:'1.0-0' }} MXN</p>
+      </div>
+    </div>
+
+    <section class="adm-card">
+      <div class="adm-card-head"><h2 class="adm-card-title">Alertas operativas</h2></div>
+      <div class="adm-card-body grid grid-cols-1 gap-2 md:grid-cols-2">
+        @for (a of alertas; track $index) {
+          <p class="flex items-start gap-2 text-sm text-slate-700">
+            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" [class]="a.nivel === 'error' ? 'bg-red-600' : 'bg-cc-amber'"></span>{{ a.texto }}
+          </p>
+        } @empty {
+          <p class="flex items-center gap-2 text-sm text-slate-600"><span class="h-2 w-2 rounded-full bg-emerald-600"></span>Inventario, materia prima y producción en orden</p>
+        }
+      </div>
+    </section>
+
+    <nav class="flex flex-wrap gap-2 border-b border-stone-200 pb-3" aria-label="Secciones del dashboard">
+      @for (s of secciones; track s.clave) {
+        <button type="button" (click)="seccion = s.clave" [attr.aria-pressed]="seccion === s.clave"
+          [class]="'rounded-md px-4 py-2 text-sm font-medium transition ' + (seccion === s.clave ? 'bg-cc-sidebar text-white' : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:bg-stone-50')">
+          {{ s.titulo }}
+        </button>
+      }
+    </nav>
+
+    @switch (seccion) {
+      @case ('ventas') {
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div class="lg:col-span-2"><app-tarjeta-grafica titulo="Ventas por mes" subtitulo="Ingresos de los últimos 6 meses" [grafica]="g['ventasMes']" /></div>
+          <app-tarjeta-grafica titulo="Ventas por producto" subtitulo="Ingresos por mueble, antes de descuentos" [grafica]="g['producto']" />
+        </div>
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <app-tarjeta-grafica titulo="Métodos de pago" subtitulo="Monto cobrado y confirmado" [grafica]="g['pagos']" />
+          <app-tarjeta-grafica titulo="Ventas por ciudad" subtitulo="Dónde están tus clientes" [grafica]="g['ciudad']" />
+        </div>
+      }
+      @case ('pedidos') {
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <app-tarjeta-grafica titulo="Pedidos por estado" subtitulo="Dónde está cada pedido" [grafica]="g['estado']" />
+          <app-tarjeta-grafica titulo="Pedidos por mes" subtitulo="Número de pedidos de los últimos 6 meses" [grafica]="g['pedidosMes']" />
+        </div>
+      }
+      @case ('inventario') {
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <app-tarjeta-grafica titulo="Muebles vs mínimo" subtitulo="Verde: sobre el mínimo · Ámbar: bajo mínimo · Rojo: agotado · Gris: mínimo requerido" [grafica]="g['inventario']" />
+          <app-tarjeta-grafica titulo="Materia prima vs mínimo" subtitulo="Verde: sobre el mínimo · Ámbar: bajo mínimo · Gris: mínimo requerido" [grafica]="g['inventarioMaterias']" />
+        </div>
+      }
+      @case ('produccion') {
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <app-tarjeta-grafica titulo="Producción por etapa" subtitulo="Órdenes de fabricación" [grafica]="g['produccion']" />
+          <app-tarjeta-grafica titulo="Carga de personal" subtitulo="Órdenes activas por empleado" [grafica]="g['carga']" />
+          <app-tarjeta-grafica titulo="Piezas por fabricar" subtitulo="Para pedidos y para stock mínimo" [grafica]="g['porFabricar']" />
+        </div>
+      }
+      @case ('satisfaccion') {
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <app-tarjeta-grafica titulo="Calificación por producto" subtitulo="Promedio de 1 a 5 de pedidos entregados" [grafica]="g['califProducto']" />
+          <app-tarjeta-grafica titulo="Distribución de calificaciones" subtitulo="Cuántos pedidos recibieron cada puntuación" [grafica]="g['califDistribucion']" />
+        </div>
+      }
+      @case ('mercadeo') {
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Panel de mercadeo</h2>
+                <p class="adm-card-sub">Avance frente a las metas del plan</p>
+              </div>
+            </div>
+            <div class="adm-card-body space-y-4">
+              @for (m of metas; track m.etiqueta) {
+                <div>
+                  <div class="flex items-baseline justify-between gap-2 text-sm">
+                    <span class="text-slate-600">{{ m.etiqueta }}</span>
+                    <span class="font-semibold tabular-nums text-slate-900">{{ m.valor }} <span class="text-xs font-normal text-slate-400">{{ m.meta }}</span></span>
+                  </div>
+                  <div class="adm-progress mt-1.5"><div [style.width.%]="m.porcentaje" [style.background]="m.color"></div></div>
+                </div>
+              }
+            </div>
+          </section>
+          <div class="lg:col-span-2"><app-tarjeta-grafica titulo="Tendencia de mercadeo" subtitulo="Visitas y seguidores de los últimos 30 días registrados" alto="h-96" [grafica]="g['tendencia']" /></div>
+        </div>
+      }
+    }
+  }
+</div>

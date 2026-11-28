@@ -1,0 +1,167 @@
+<div class="adm-page">
+  <div class="adm-header">
+    <div>
+      <h1 class="adm-title">Catálogo de productos</h1>
+      <p class="adm-subtitle">Cada mueble lleva su foto, sus medidas en metros y la materia prima que consume por pieza</p>
+    </div>
+    <button type="button" (click)="nuevo()" class="adm-btn adm-btn-primary">+ Nuevo producto</button>
+  </div>
+
+  @if (mensaje) { <p class="adm-alert adm-alert-ok" role="status">{{ mensaje }}</p> }
+  @if (error && !mostrarForm) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+
+  @if (mostrarForm) {
+    <app-modal [titulo]="editandoId ? 'Editar producto' : 'Nuevo producto'" ancho="max-w-5xl" [cerrarAlFondo]="false" (cerrar)="cancelar()">
+      <form (ngSubmit)="guardar()" class="space-y-6">
+        @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+        @if (skuActual) { <p class="text-xs text-slate-500">SKU {{ skuActual }}</p> }
+        <div class="adm-form-grid">
+          <label class="adm-field">Nombre <input name="nombre" [(ngModel)]="formulario.nombre" class="adm-input" /></label>
+          <label class="adm-field">Precio base (MXN) <input type="number" min="0" name="precio" [(ngModel)]="formulario.precio_base" class="adm-input" /></label>
+          <div class="adm-field md:col-span-2">
+            <span>Medidas del mueble (metros)</span>
+            <div class="grid grid-cols-3 gap-3">
+              <input type="number" inputmode="decimal" min="0.01" step="0.01" name="largo" placeholder="Largo" aria-label="Largo en metros" (keydown)="soloDecimal($event)" [(ngModel)]="formulario.largo_m" class="adm-input" />
+              <input type="number" inputmode="decimal" min="0.01" step="0.01" name="ancho" placeholder="Ancho" aria-label="Ancho en metros" (keydown)="soloDecimal($event)" [(ngModel)]="formulario.ancho_m" class="adm-input" />
+              <input type="number" inputmode="decimal" min="0.01" step="0.01" name="alto" placeholder="Alto" required aria-label="Alto en metros" (keydown)="soloDecimal($event)" [(ngModel)]="formulario.alto_m" class="adm-input" />
+            </div>
+            <span class="text-xs font-normal text-slate-500">Largo × ancho × alto, solo números en metros (ej. 1.42 × 1 × 0.75).</span>
+          </div>
+          <label class="adm-field">Garantía (meses) <input type="number" min="1" step="1" required name="garantia" [(ngModel)]="formulario.garantia_meses" class="adm-input" /></label>
+          <label class="adm-field">Peso (kg) <input type="number" min="0" name="peso" [(ngModel)]="formulario.peso_kg" class="adm-input" /></label>
+          <label class="adm-field">Carga máxima <input name="carga" [(ngModel)]="formulario.carga_maxima" class="adm-input" /></label>
+          <label class="adm-field">Tiempo de armado (min) <input type="number" min="0" name="armado" [(ngModel)]="formulario.tiempo_armado_min" class="adm-input" /></label>
+          <label class="adm-field">Stock mínimo <input type="number" min="0" name="minimo" [(ngModel)]="formulario.stock_minimo" class="adm-input" /></label>
+          <label class="adm-field md:col-span-2">Descripción <textarea name="descripcion" rows="3" [(ngModel)]="formulario.descripcion" class="adm-input"></textarea></label>
+          <label class="adm-check"><input type="checkbox" name="activo" [(ngModel)]="formulario.activo" /> Activo</label>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 border-t border-stone-200 pt-5 lg:grid-cols-2">
+          <div class="space-y-3">
+            <p class="text-sm font-semibold text-slate-900">Foto del producto</p>
+            @if (vistaPrevia || fotoGuardada) {
+              <img [src]="vistaPrevia || fotoGuardada" alt="Foto del producto" class="h-40 rounded-md border border-stone-200 object-cover" />
+            }
+            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="seleccionarArchivo($event)" class="adm-input file:mr-3 file:rounded file:border-0 file:bg-stone-100 file:px-3 file:py-1 file:text-sm file:font-medium" />
+            <p class="text-xs text-slate-500">PNG, JPG o WEBP, máximo 3 MB.</p>
+          </div>
+
+          <div class="space-y-3">
+            <p class="text-sm font-semibold text-slate-900">Materia prima por pieza</p>
+            @for (linea of lineas; track $index) {
+              <div class="space-y-1 rounded-md border border-stone-200 p-3">
+                <div class="flex items-center gap-2">
+                  <select [name]="'materia' + $index" [(ngModel)]="linea.materia_id" aria-label="Materia prima" class="adm-input flex-1">
+                    <option value="">Materia prima</option>
+                    @for (m of opcionesMaterias(linea); track m.id) { <option [value]="m.id">{{ m.nombre }} ({{ m.medida_estandar || m.unidad }})</option> }
+                  </select>
+                  <button type="button" (click)="quitarLinea($index)" class="adm-btn adm-btn-danger adm-btn-sm">Quitar</button>
+                </div>
+                @if (linea.materia_id) {
+                  @if (tieneMedida(linea)) {
+                    <div class="flex items-center gap-2 pt-1">
+                      <input type="number" inputmode="decimal" min="0.01" step="0.01" [name]="'largo' + $index" (keydown)="soloDecimal($event)" [(ngModel)]="linea.largo_cm" placeholder="Largo usado (cm)" aria-label="Largo usado en cm" class="adm-input" />
+                      @if (!esLineal(linea)) {
+                        <span class="text-slate-400">×</span>
+                        <input type="number" inputmode="decimal" min="0.01" step="0.01" [name]="'ancho' + $index" (keydown)="soloDecimal($event)" [(ngModel)]="linea.ancho_cm" placeholder="Ancho usado (cm)" aria-label="Ancho usado en cm" class="adm-input" />
+                      }
+                    </div>
+                    <label class="flex items-center gap-2 pt-1 text-sm text-slate-600">
+                      <span class="whitespace-nowrap">Piezas por mueble</span>
+                      <input type="number" inputmode="numeric" min="1" step="1" [name]="'piezas' + $index" [(ngModel)]="linea.piezas" aria-label="Piezas por mueble" class="adm-input w-24" />
+                    </label>
+                  } @else {
+                    <input type="number" inputmode="decimal" min="0.0001" step="0.01" [name]="'cantidad' + $index" (keydown)="soloDecimal($event)" [(ngModel)]="linea.cantidad" [placeholder]="'Cantidad por pieza (' + (materia(linea)?.unidad ?? 'unidad') + ')'" aria-label="Cantidad por pieza" class="adm-input" />
+                  }
+                  @if (rendimiento(linea)) { <p class="text-xs text-slate-500">{{ rendimiento(linea) }}</p> }
+                }
+              </div>
+            } @empty {
+              <p class="text-sm text-slate-400">Sin materiales: este mueble no se podrá fabricar hasta que los agregues.</p>
+            }
+            <button type="button" (click)="agregarLinea()" class="adm-btn adm-btn-outline adm-btn-sm">+ Materia</button>
+            <p class="text-xs text-slate-500">Cada mueble define lo que consume. Con medida estándar escribe lo que mide la pieza (20 × 20 cm de una hoja de 100 × 100 cm, o 50 cm de un tubo de 200 cm) y cuántas piezas de esa medida usa cada mueble; lo que sobra queda como restos. Sin medida estándar, escribe la fracción de la unidad (ej. 0.1 litro).</p>
+          </div>
+        </div>
+
+        <div class="adm-form-actions">
+          <button type="button" (click)="cancelar()" class="adm-btn adm-btn-outline">Cancelar</button>
+          <button type="submit" [disabled]="guardando" class="adm-btn adm-btn-dark">{{ guardando ? 'Guardando…' : 'Guardar' }}</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  @if (viendo) {
+    <app-modal [titulo]="viendo.nombre" ancho="max-w-2xl" (cerrar)="viendo = null">
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        @if (foto(viendo)) {
+          <img [src]="foto(viendo)" [alt]="viendo.nombre" class="h-48 w-full rounded-md object-cover" />
+        } @else {
+          <div class="flex h-48 items-center justify-center rounded-md bg-stone-100 text-sm text-slate-400">Sin foto</div>
+        }
+        <dl class="space-y-3 text-sm">
+          <div><dt class="adm-kpi-label">SKU</dt><dd class="mt-0.5">{{ viendo.sku }}</dd></div>
+          <div><dt class="adm-kpi-label">Precio base</dt><dd class="mt-0.5">{{ viendo.precio_base | number:'1.0-0' }} MXN</dd></div>
+          <div><dt class="adm-kpi-label">Medidas</dt><dd class="mt-0.5">{{ viendo.medidas || '—' }}</dd></div>
+          <div><dt class="adm-kpi-label">Stock mínimo</dt><dd class="mt-0.5">{{ viendo.stock_minimo }}</dd></div>
+        </dl>
+      </div>
+      <div>
+        <p class="mb-2 text-sm font-semibold text-slate-900">Materia prima por pieza</p>
+        <div class="adm-table-wrap rounded-md border border-stone-200">
+          <table class="adm-table">
+            <thead><tr><th>Materia</th><th>Consumo por pieza</th></tr></thead>
+            <tbody>
+              @for (m of materialesVistos; track m.materia_id) {
+                <tr><td>{{ m.nombre }}</td><td>{{ descripcionMaterial(m) }}</td></tr>
+              } @empty {
+                <tr><td colspan="2" class="adm-table-empty">Sin materiales asignados</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="adm-form-actions">
+        <button type="button" (click)="viendo = null" class="adm-btn adm-btn-outline">Cerrar</button>
+        <button type="button" (click)="editarDesdeVista()" class="adm-btn adm-btn-dark">Editar</button>
+      </div>
+    </app-modal>
+  }
+
+  <div class="adm-toolbar">
+    <input [ngModel]="buscar" (ngModelChange)="alBuscar($event)" name="buscar" type="search" placeholder="Buscar nombre o SKU…" aria-label="Buscar" class="adm-input adm-search" />
+    <span class="text-sm text-slate-500">{{ filtrados.length }} {{ filtrados.length === 1 ? 'producto' : 'productos' }}</span>
+  </div>
+
+  <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    @for (p of paginaProductos; track p.id) {
+      <article class="adm-card flex flex-col overflow-hidden">
+        @if (foto(p)) {
+          <img [src]="foto(p)" [alt]="p.nombre" class="h-48 w-full object-cover" />
+        } @else {
+          <div class="flex h-48 items-center justify-center bg-stone-100 text-sm text-slate-400">Sin foto</div>
+        }
+        <div class="flex flex-1 flex-col p-4">
+          <div class="flex items-start justify-between gap-2">
+            <p class="font-semibold text-slate-900">{{ p.nombre }}</p>
+            <span class="adm-badge" [class]="claseEstado(p.activo)">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
+          </div>
+          <p class="mt-0.5 text-xs text-slate-500">SKU {{ p.sku }}</p>
+          <p class="mt-3 text-xs uppercase tracking-wide text-slate-500">Precio base</p>
+          <p class="font-semibold text-slate-900">{{ p.precio_base | number:'1.0-0' }} MXN</p>
+          <div class="mt-auto pt-4">
+            <div class="flex items-center gap-2 border-t border-stone-200 pt-3">
+              <button type="button" (click)="ver(p)" class="adm-btn adm-btn-outline adm-btn-sm">Ver</button>
+              <button type="button" (click)="editar(p)" class="adm-btn adm-btn-outline adm-btn-sm">Editar</button>
+              <button type="button" (click)="eliminar(p)" class="adm-btn adm-btn-danger adm-btn-sm">Eliminar</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <p class="adm-empty col-span-full">Sin registros</p>
+    }
+  </div>
+  <div class="adm-card"><app-paginador [paginacion]="paginacion" [total]="filtrados.length" /></div>
+</div>

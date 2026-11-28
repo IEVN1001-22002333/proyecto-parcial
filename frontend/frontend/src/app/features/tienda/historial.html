@@ -1,0 +1,52 @@
+<div class="space-y-10">
+  <div class="space-y-4 pt-4">
+    <p appReveal="fade" class="text-xs tracking-[0.3em] text-slate-500">HISTORIAL DE TUS PEDIDOS</p>
+    <h1 appReveal="group" class="text-4xl font-medium leading-tight tracking-tight md:text-6xl">
+      <span class="linea"><span style="--i: 0">Mis compras</span></span>
+    </h1>
+  </div>
+  @if (error) { <p class="text-sm text-cc-red">{{ error }}</p> }
+
+  <div appReveal [revealDelay]="150" class="overflow-x-auto rounded-[2rem] bg-white shadow-sm ring-1 ring-stone-200/70">
+    <table class="w-full min-w-[40rem] text-left text-sm">
+      <thead class="border-b border-stone-200 text-slate-500">
+        <tr><th class="px-6 py-4 font-medium">Folio</th><th class="px-6 py-4 font-medium">Fecha</th><th class="px-6 py-4 font-medium">Estado</th><th class="px-6 py-4 font-medium">Monto</th><th class="px-6 py-4 font-medium">Calificación</th><th class="px-6 py-4"></th></tr>
+      </thead>
+      <tbody>
+        @if (cargando) {
+          @for (n of esqueletos; track n) {
+            <tr class="border-b border-stone-200 last:border-0">
+              <td colspan="6" class="px-6 py-4"><div class="esqueleto h-6 w-full rounded-full"></div></td>
+            </tr>
+          }
+        }
+        @for (p of pedidos; track p.id; let i = $index) {
+          <tr appReveal="fade" [revealDelay]="i * 70" class="group border-b border-stone-200 transition-colors duration-300 last:border-0 hover:bg-cc-fondo/70">
+            <td class="px-6 py-4 font-medium">{{ p.folio }}</td>
+            <td class="px-6 py-4">{{ p.fecha_pedido | date:'dd MMM yyyy' }}</td>
+            <td class="px-6 py-4"><span class="rounded-full px-2.5 py-1 text-xs" [class]="claseEstado(p.estado)">{{ etiqueta(p.estado) }}</span></td>
+            <td class="px-6 py-4">{{ p.total | number:'1.2-2' }} MXN</td>
+            <td class="px-6 py-4">
+              @if (p.calificacion) {
+                <span class="whitespace-nowrap text-cc-amber">{{ '★'.repeat(p.calificacion) }}<span class="text-stone-300">{{ '★'.repeat(5 - p.calificacion) }}</span></span>
+              } @else if (p.estado === 'entregado') {
+                <a [routerLink]="['/pedidos', p.id]" class="link-anim whitespace-nowrap text-cc-brand">Calificar</a>
+              } @else {
+                <span class="text-slate-400">—</span>
+              }
+            </td>
+            <td class="px-6 py-4 text-right"><a [routerLink]="['/pedidos', p.id]" class="link-anim whitespace-nowrap">Ver detalle <span class="inline-block transition-transform duration-500 ease-fluid group-hover:translate-x-1">→</span></a></td>
+          </tr>
+        } @empty {
+          @if (!cargando) {
+            <tr><td colspan="6" class="px-6 py-16 text-center text-slate-400">Aún no tienes compras</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pedidos.length) {
+    <p appReveal class="text-right text-sm">Total comprado: <span class="text-xl font-semibold tracking-tight"><span [appCountUp]="totalComprado()" countDecimals="2"></span> MXN</span></p>
+  }
+</div>

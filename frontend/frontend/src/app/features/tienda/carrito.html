@@ -1,0 +1,120 @@
+<div class="space-y-10">
+  <div class="space-y-4 pt-4">
+    <a appReveal="fade" routerLink="/catalogo" class="group inline-flex items-center gap-2 text-sm">
+      <span class="transition-transform duration-500 ease-fluid group-hover:-translate-x-1">←</span>
+      <span class="link-anim">Seguir viendo el catálogo</span>
+    </a>
+    <h1 appReveal="group" class="text-4xl font-medium leading-tight tracking-tight md:text-6xl">
+      <span class="linea"><span style="--i: 0">Carrito</span></span>
+    </h1>
+  </div>
+
+  @if (lineas.length === 0) {
+    <div appReveal class="flex flex-col items-center gap-6 rounded-[2rem] border border-dashed border-stone-300 px-6 py-24 text-center">
+      <div class="madera h-16 w-10 rounded-full opacity-80"></div>
+      <p class="text-2xl font-medium tracking-tight">Tu carrito está vacío</p>
+      <a routerLink="/catalogo" class="btn-pill btn-brand"><span>Ver catálogo</span><span class="btn-flecha">→</span></a>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-3">
+      <div class="space-y-4 lg:col-span-2">
+        @for (l of lineas; track clave(l); let i = $index) {
+          <div appReveal [revealDelay]="i * 90">
+            <div
+              class="linea-carrito flex flex-wrap items-center gap-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70 sm:flex-nowrap"
+              [class.saliendo]="saliendo.has(clave(l))"
+            >
+              @if (fotoDe(l)) {
+                <img [src]="fotoDe(l)" [alt]="l.nombre" class="h-24 w-24 shrink-0 rounded-2xl object-cover" />
+              } @else {
+                <div class="madera h-24 w-24 shrink-0 rounded-2xl opacity-80"></div>
+              }
+
+              <div class="min-w-0 flex-1 basis-40">
+                <p class="truncate font-medium">{{ l.nombre }}</p>
+                <p class="text-sm text-slate-500">{{ l.precio_base | number:'1.0-0' }} MXN</p>
+              </div>
+
+              <!-- Stepper de cantidad (sigue ligado a ngModel / cambiar()) -->
+              <div class="flex items-center rounded-full border border-stone-300">
+                <button type="button" (click)="restar(l)" [disabled]="l.cantidad <= 1" aria-label="Quitar una pieza" class="grid h-9 w-9 place-items-center rounded-full text-lg transition hover:bg-stone-100 disabled:opacity-30 disabled:hover:bg-transparent">−</button>
+                <input type="number" min="1" [name]="'cant' + clave(l)" [(ngModel)]="l.cantidad" (ngModelChange)="cambiar()" aria-label="Cantidad" class="w-10 appearance-none bg-transparent text-center text-sm font-medium outline-none [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+                <button type="button" (click)="sumar(l)" aria-label="Agregar una pieza" class="grid h-9 w-9 place-items-center rounded-full text-lg transition hover:bg-stone-100">+</button>
+              </div>
+
+              <p class="w-28 text-right font-medium"><span [appCountUp]="l.precio_base * l.cantidad"></span> MXN</p>
+              <button (click)="quitar(l)" class="grid h-9 w-9 place-items-center rounded-full text-xl text-slate-400 transition duration-300 hover:bg-red-50 hover:text-cc-red" aria-label="Quitar">×</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <aside appReveal="left" [revealDelay]="200" class="h-fit space-y-6 rounded-[2rem] bg-white p-7 shadow-sm ring-1 ring-stone-200/70 lg:sticky lg:top-28">
+        <p class="text-xl font-medium tracking-tight">Resumen del pedido</p>
+
+        <!-- Progreso hacia el descuento (misma regla: 5% con 2 o más piezas) -->
+        <div class="space-y-2 rounded-2xl bg-cc-fondo p-4 text-sm">
+          <p class="font-medium">
+            {{ piezas() >= 2 ? '¡Descuento del ' + porcentaje() + '% aplicado!' : 'Agrega 1 pieza más y obtén ' + porcentaje() + '% de descuento' }}
+          </p>
+          <div class="h-1.5 overflow-hidden rounded-full bg-stone-300/70">
+            <div class="h-full rounded-full bg-cc-amber transition-[width] duration-[900ms] ease-fluid" [style.width.%]="progresoDescuento()"></div>
+          </div>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <p class="font-medium">Dirección de entrega</p>
+          <input name="calle" [(ngModel)]="direccion.calle" placeholder="Calle y número" aria-label="Calle y número" autocomplete="street-address" maxlength="120" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10" />
+          <input name="colonia" [(ngModel)]="direccion.colonia" placeholder="Colonia" aria-label="Colonia" maxlength="80" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10" />
+          <div class="grid grid-cols-2 gap-3">
+            <input name="ciudad" [(ngModel)]="direccion.ciudad" placeholder="Ciudad" aria-label="Ciudad" autocomplete="address-level2" maxlength="60" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10" />
+            <input name="estado" [(ngModel)]="direccion.estado" placeholder="Estado" aria-label="Estado" autocomplete="address-level1" maxlength="60" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10" />
+          </div>
+          <input name="cp" [(ngModel)]="direccion.cp" placeholder="Código postal" aria-label="Código postal" inputmode="numeric" maxlength="5" autocomplete="postal-code" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10" />
+          <input name="referencias" [(ngModel)]="direccion.referencias" placeholder="Referencias (opcional)" aria-label="Referencias" maxlength="80" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10" />
+        </div>
+
+        <div class="space-y-4 text-sm">
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-stone-300 px-3 py-2.5 transition hover:border-slate-800"><input type="checkbox" name="armado" [(ngModel)]="armado" class="h-4 w-4 accent-cc-amber" /> Armado (+{{ costoArmado | number:'1.0-0' }} MXN)</label>
+          <label class="flex flex-col"><span class="mb-1.5 text-slate-500">Fecha de entrega deseada</span>
+            <input type="date" name="fecha" [(ngModel)]="fechaEntrega" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10" />
+          </label>
+          <label class="flex flex-col"><span class="mb-1.5 text-slate-500">Método de pago</span>
+            <select name="metodoPago" [(ngModel)]="metodoPago" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 outline-none transition focus:border-cc-brand focus:ring-4 focus:ring-cc-brand/10">
+              <option value="tarjeta">Tarjeta</option>
+              <option value="efectivo">Efectivo (en sucursal)</option>
+            </select>
+          </label>
+          <p class="text-xs text-slate-400">Pago de demostración: no se cobra nada real.</p>
+        </div>
+
+        <div class="space-y-2.5 border-t border-stone-200 pt-5 text-sm">
+          <p class="flex justify-between"><span>Productos</span><span>{{ piezas() }}</span></p>
+          <p class="flex justify-between gap-4"><span>Subtotal</span><span class="whitespace-nowrap"><span [appCountUp]="subtotal()"></span> MXN</span></p>
+          <p class="flex justify-between gap-4" [class.text-emerald-700]="descuento() > 0"><span>Descuento (5% por 2 o más piezas)</span><span class="whitespace-nowrap">-<span [appCountUp]="descuento()"></span> MXN</span></p>
+          @if (armado) {
+            <p class="flex justify-between gap-4"><span>Armado</span><span class="whitespace-nowrap">+<span [appCountUp]="armadoTotal()"></span> MXN</span></p>
+          }
+          <p class="flex justify-between gap-4 pt-1 text-xl font-semibold tracking-tight"><span>Total</span><span class="whitespace-nowrap"><span [appCountUp]="total()"></span> MXN</span></p>
+        </div>
+
+        @if (avisos.length) {
+          <div class="space-y-1.5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200" role="status">
+            <p class="font-medium">Tu entrega podría tardar más</p>
+            @for (a of avisos; track a.producto_id) { <p>{{ a.mensaje }}</p> }
+          </div>
+        }
+
+        <p class="text-xs text-slate-400">El total final lo confirma el sistema al registrar el pedido.</p>
+        @if (error) { <p class="text-sm text-cc-red">{{ error }}</p> }
+
+        <button (click)="confirmar()" [disabled]="enviando" class="btn-pill btn-amber w-full justify-between">
+          <span>{{ enviando ? 'Procesando…' : 'PAGAR' }}</span>
+          <span class="btn-flecha">
+            @if (enviando) { <span class="girar block h-4 w-4 rounded-full border-2 border-white/40 border-t-white"></span> } @else { → }
+          </span>
+        </button>
+      </aside>
+    </div>
+  }
+</div>

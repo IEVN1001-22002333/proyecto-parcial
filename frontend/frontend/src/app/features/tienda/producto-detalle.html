@@ -1,0 +1,66 @@
+<div class="space-y-8">
+  <a appReveal="fade" routerLink="/catalogo" class="group inline-flex items-center gap-2 text-sm">
+    <span class="transition-transform duration-500 ease-fluid group-hover:-translate-x-1">←</span>
+    <span class="link-anim">Volver al catálogo</span>
+  </a>
+  @if (error) { <p class="text-sm text-cc-red">{{ error }}</p> }
+
+  @if (!producto && !error) {
+    <div class="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-16">
+      <div class="esqueleto aspect-[4/5] rounded-[2rem]"></div>
+      <div class="space-y-5 pt-6">
+        <div class="esqueleto h-10 w-3/4 rounded-full"></div>
+        <div class="esqueleto h-7 w-1/3 rounded-full"></div>
+        <div class="esqueleto h-24 w-full rounded-2xl"></div>
+      </div>
+    </div>
+  }
+
+  @if (producto) {
+    <div class="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-16">
+      <!-- Foto: la cápsula se abre al cargar -->
+      <div class="md:sticky md:top-28 md:self-start">
+        <div appReveal="mask" class="group relative aspect-[4/5] overflow-hidden bg-white shadow-2xl shadow-cc-brand/10 ring-1 ring-stone-200/80">
+          @if (foto()) {
+            <img [src]="foto()" [alt]="producto.nombre" class="h-full w-full object-cover transition-transform duration-[1600ms] ease-fluid group-hover:scale-[1.06]" />
+          } @else {
+            <div class="flex h-full w-full items-center justify-center bg-stone-100 text-slate-400">Sin foto</div>
+          }
+        </div>
+      </div>
+
+      <div class="space-y-8 md:pt-6">
+        <div class="space-y-4">
+          <p appReveal="fade" [revealDelay]="100" class="text-xs tracking-[0.3em] text-slate-500">CAP'N CHECO'S</p>
+          <h1 appReveal="group" [revealDelay]="150" class="text-4xl font-medium leading-tight tracking-tight md:text-5xl">
+            <span class="linea"><span style="--i: 0">{{ producto.nombre }}</span></span>
+          </h1>
+          <p appReveal [revealDelay]="300" class="text-3xl font-medium tracking-tight text-cc-brand">{{ producto.precio_base | number:'1.0-0' }} MXN</p>
+        </div>
+
+        @if (producto.descripcion) {
+          <p appReveal [revealDelay]="380" class="max-w-lg text-lg leading-relaxed text-slate-600">{{ producto.descripcion }}</p>
+        }
+
+        <dl class="border-t border-stone-300 text-sm">
+          @for (e of especificaciones(); track e.etiqueta; let i = $index) {
+            <div appReveal [revealDelay]="450 + i * 70" class="relative grid grid-cols-2 gap-3 border-b border-stone-300 py-4">
+              <dt class="text-slate-500">{{ e.etiqueta }}</dt>
+              <dd class="font-medium">{{ e.valor }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (!producto.disponible) {
+          <p appReveal [revealDelay]="600" class="rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-800 ring-1 ring-amber-200">Este mueble se fabrica sobre pedido, por lo que tu entrega tardará más de lo normal.</p>
+        }
+
+        <div appReveal [revealDelay]="700">
+          <button (click)="agregar()" class="btn-pill btn-amber w-full justify-between sm:w-auto sm:justify-start">
+            <span>Agregar al carrito</span><span class="btn-flecha">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,183 @@
+<div class="adm-page">
+  <div class="adm-header">
+    <div>
+      <h1 class="adm-title">Entregas</h1>
+      <p class="adm-subtitle">Planeación y seguimiento de envíos, con lo que contiene cada uno</p>
+    </div>
+    <button type="button" (click)="nuevoEnvio()" class="adm-btn adm-btn-primary">+ Nuevo envío</button>
+  </div>
+
+  @if (indicadores) {
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div class="adm-kpi"><p class="adm-kpi-label">Calificación promedio</p><p class="adm-kpi-value">{{ indicadores.calificacion_promedio }} <span class="text-base font-medium text-slate-500">/ 5</span></p></div>
+      <div class="adm-kpi"><p class="adm-kpi-label">Entregas sin daño</p><p class="adm-kpi-value">{{ indicadores.entregas_sin_dano_pct }}%</p></div>
+      <div class="adm-kpi"><p class="adm-kpi-label">Entregas a tiempo</p><p class="adm-kpi-value">{{ indicadores.entregas_a_tiempo_pct }}%</p></div>
+    </div>
+  }
+
+  @if (mensaje) { <p class="adm-alert adm-alert-ok" role="status">{{ mensaje }}</p> }
+  @if (error && !mostrarForm && !seguimiento) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+
+  @if (mostrarForm) {
+    <app-modal titulo="Planear envío" ancho="max-w-3xl" [cerrarAlFondo]="false" (cerrar)="mostrarForm = false">
+      <form (ngSubmit)="crear()" class="space-y-5">
+        @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-6">
+          <label class="adm-field md:col-span-2">Pedido
+            <select name="pedido" [(ngModel)]="nueva.pedido_id" (ngModelChange)="alElegirPedido($event)" class="adm-input">
+              <option value="">Selecciona</option>
+              @for (p of pedidosSinEntrega(); track p.id) { <option [value]="p.id">{{ p.folio }} · {{ p.cliente }}</option> }
+            </select>
+          </label>
+          <label class="adm-field md:col-span-4">Dirección
+            <input name="direccion" [(ngModel)]="nueva.direccion" class="adm-input" />
+          </label>
+          <label class="adm-field md:col-span-2">Paquetería
+            <input name="paqueteria" [(ngModel)]="nueva.paqueteria" class="adm-input" />
+          </label>
+          <label class="adm-field md:col-span-2">Número de guía
+            <input name="guia" [(ngModel)]="nueva.numero_guia" class="adm-input" />
+          </label>
+          <label class="adm-field md:col-span-2">Fecha de envío
+            <input type="date" name="envio" [(ngModel)]="nueva.fecha_envio" class="adm-input" />
+          </label>
+          @if (nueva.pedido_id) {
+            <p class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 md:col-span-6">
+              Fecha de entrega sugerida por el cliente:
+              <strong>{{ fechaSugerida ? (fechaSugerida | date:'dd MMM yyyy') : 'sin fecha sugerida' }}</strong>
+            </p>
+          }
+        </div>
+
+        @if (contenidoNuevo.length) {
+          <div>
+            <p class="mb-2 text-sm font-semibold text-slate-900">Contenido del envío · {{ piezas(contenidoNuevo) }} piezas</p>
+            <div class="adm-table-wrap rounded-md border border-stone-200">
+              <table class="adm-table">
+                <thead><tr><th>Producto</th><th class="num">Cantidad</th></tr></thead>
+                <tbody>
+                  @for (d of contenidoNuevo; track $index) {
+                    <tr><td>{{ d.producto }}</td><td class="num">{{ d.cantidad }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        } @else {
+          <p class="text-sm text-slate-400">Elige un pedido para ver qué contiene el envío.</p>
+        }
+
+        <div class="adm-form-actions">
+          <button type="button" (click)="mostrarForm = false" class="adm-btn adm-btn-outline">Cancelar</button>
+          <button type="submit" class="adm-btn adm-btn-dark">Registrar envío</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  @if (seguimiento) {
+    <app-modal [titulo]="'Envío del pedido ' + seguimiento.folio" ancho="max-w-3xl" (cerrar)="seguimiento = null">
+      @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+      @if (mensaje) { <p class="adm-alert adm-alert-ok" role="status">{{ mensaje }}</p> }
+
+      <ol class="grid grid-cols-3 gap-3">
+        @for (paso of pasos; track paso.estado) {
+          <li [class]="'rounded-md px-3 py-2 text-center text-sm font-medium ' + (pasoAlcanzado(paso.estado) ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-slate-400')">{{ paso.titulo }}</li>
+        }
+      </ol>
+
+      <dl class="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+        <div><dt class="adm-kpi-label">Cliente</dt><dd class="mt-1">{{ seguimiento.cliente }}</dd></div>
+        <div><dt class="adm-kpi-label">Estado</dt><dd class="mt-1"><span class="adm-badge" [class]="claseEstado(seguimiento.estado)">{{ etiqueta(seguimiento.estado) }}</span></dd></div>
+        <div><dt class="adm-kpi-label">Entregado el</dt><dd class="mt-1">{{ seguimiento.fecha_entrega ? (seguimiento.fecha_entrega | date:'dd MMM yyyy') : '—' }}</dd></div>
+        <div><dt class="adm-kpi-label">Calificación</dt><dd class="mt-1">{{ seguimiento.calificacion ? seguimiento.calificacion + ' / 5' : '—' }}</dd></div>
+      </dl>
+
+      <div>
+        <p class="mb-2 text-sm font-semibold text-slate-900">Contenido del envío · {{ piezas(contenidoSeguimiento) }} piezas</p>
+        <div class="adm-table-wrap rounded-md border border-stone-200">
+          <table class="adm-table">
+            <thead><tr><th>Producto</th><th class="num">Cantidad</th></tr></thead>
+            <tbody>
+              @for (d of contenidoSeguimiento; track $index) {
+                <tr><td>{{ d.producto }}</td><td class="num">{{ d.cantidad }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <form (ngSubmit)="guardarDatos()" class="space-y-4 border-t border-stone-200 pt-4">
+        <p class="text-sm font-semibold text-slate-900">Datos del envío</p>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-6">
+          <label class="adm-field md:col-span-6">Dirección <input name="edDireccion" [(ngModel)]="edicion.direccion" class="adm-input" /></label>
+          <label class="adm-field md:col-span-2">Paquetería <input name="edPaqueteria" [(ngModel)]="edicion.paqueteria" class="adm-input" /></label>
+          <label class="adm-field md:col-span-2">Número de guía <input name="edGuia" [(ngModel)]="edicion.numero_guia" class="adm-input" /></label>
+          <label class="adm-field md:col-span-2">Fecha de envío <input type="date" name="edEnvio" [(ngModel)]="edicion.fecha_envio" class="adm-input" /></label>
+        </div>
+        <div class="adm-form-actions">
+          @if (seguimiento.estado === 'pendiente') {
+            <button type="button" (click)="marcar(seguimiento, 'en_ruta')" class="adm-btn adm-btn-outline">Marcar en ruta</button>
+          }
+          @if (seguimiento.estado !== 'entregado') {
+            <button type="button" (click)="marcar(seguimiento, 'entregado')" class="adm-btn adm-btn-success">Marcar entregado</button>
+          }
+          <button type="submit" class="adm-btn adm-btn-dark">Guardar datos</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  <div class="adm-toolbar">
+    <input [ngModel]="buscar" (ngModelChange)="alBuscar($event)" name="buscar" type="search" placeholder="Buscar por pedido, cliente, estado, paquetería o guía…" aria-label="Buscar entregas" class="adm-input adm-search" />
+    <span class="text-sm text-slate-500">{{ filtradas.length }} {{ filtradas.length === 1 ? 'entrega' : 'entregas' }}</span>
+  </div>
+
+  <div class="adm-card">
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr><th>Pedido</th><th>Cliente</th><th>Fecha de envío</th><th class="num">Días</th><th>Estado</th><th>Calificación</th><th>Daño en traslado</th><th class="text-right">Acciones</th></tr>
+      </thead>
+      <tbody>
+        @for (e of paginacion.recortar(filtradas); track e.id) {
+          <tr>
+            <td class="font-medium text-slate-900">{{ e.folio }}</td>
+            <td>{{ e.cliente }}</td>
+            <td class="whitespace-nowrap">{{ e.fecha_envio ? (e.fecha_envio | date:'dd MMM yyyy') : '—' }}</td>
+            <td class="num">{{ e.dias_entrega ?? '—' }}</td>
+            <td><span class="adm-badge" [class]="claseEstado(e.estado)">{{ etiqueta(e.estado) }}</span></td>
+            <td>
+              <select [ngModel]="e.calificacion" (ngModelChange)="calificar(e, $event)" [name]="'cal' + e.id" aria-label="Calificación" class="adm-input w-auto py-1">
+                <option [ngValue]="null">—</option>
+                @for (n of [1, 2, 3, 4, 5]; track n) { <option [ngValue]="n">{{ n }}/5</option> }
+              </select>
+            </td>
+            <td>
+              @if (e.estado === 'entregado') {
+                <label class="adm-check"><input type="checkbox" [name]="'dano' + e.id" [ngModel]="e.dano_traslado" (ngModelChange)="marcarDano(e, $event)" aria-label="Daño en traslado" /> Con daño</label>
+              } @else {
+                <span class="text-slate-400">—</span>
+              }
+            </td>
+            <td>
+              <div class="adm-actions gap-2">
+                <button type="button" (click)="ver(e)" class="adm-btn adm-btn-outline adm-btn-sm">Ver</button>
+                @if (e.estado === 'pendiente') {
+                  <button type="button" (click)="marcar(e, 'en_ruta')" class="adm-btn adm-btn-outline adm-btn-sm">En ruta</button>
+                }
+                @if (e.estado !== 'entregado') {
+                  <button type="button" (click)="marcar(e, 'entregado')" class="adm-btn adm-btn-success adm-btn-sm">Entregado</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="adm-table-empty">Sin entregas</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-paginador [paginacion]="paginacion" [total]="filtradas.length" />
+  </div>
+</div>

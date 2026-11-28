@@ -1,0 +1,29 @@
+<div class="adm-page">
+  <app-abc (cambios)="cargarResumen()" />
+
+  @if (resumen) {
+    <section class="adm-card">
+      <div class="adm-card-head">
+        <div>
+          <h2 class="adm-card-title">Cartera de clientes</h2>
+          <p class="adm-card-sub">Resumen calculado únicamente sobre los registros mostrados</p>
+        </div>
+      </div>
+      <div class="adm-card-body grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div>
+          <p class="adm-kpi-label">Clientes</p>
+          <p class="adm-kpi-value">{{ resumen.clientes }}</p>
+        </div>
+        <div>
+          <p class="adm-kpi-label">Pedidos acumulados</p>
+          <p class="adm-kpi-value">{{ resumen.pedidos_acumulados }}</p>
+        </div>
+        <div>
+          <p class="adm-kpi-label">Con más de un pedido</p>
+          <p class="adm-kpi-value">{{ resumen.con_mas_de_un_pedido }} <span class="text-base font-medium text-slate-500">de {{ resumen.clientes }}</span></p>
+          <div class="adm-progress adm-progress-dark mt-3"><div [style.width.%]="porcentajeRecurrentes()"></div></div>
+        </div>
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,105 @@
+<div class="adm-page">
+  <app-pestanas [opciones]="pestanas" [(activa)]="vista" />
+
+  @if (mensaje) { <p class="adm-alert adm-alert-ok" role="status">{{ mensaje }}</p> }
+  @if (error && !mostrarCompra) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+
+  @if (mostrarCompra) {
+    <app-modal titulo="Registrar compra" ancho="max-w-3xl" [cerrarAlFondo]="false" (cerrar)="mostrarCompra = false">
+      <form (ngSubmit)="registrar()" class="space-y-5">
+        @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-6">
+          <label class="adm-field md:col-span-3">Proveedor
+            <select name="proveedor" [(ngModel)]="nueva.proveedor_id" class="adm-input">
+              <option value="">Selecciona</option>
+              @for (p of proveedores; track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+            </select>
+          </label>
+          <label class="adm-field md:col-span-3">Materia prima
+            <select name="materia" [ngModel]="nueva.materia_id" (ngModelChange)="cambiarMateria($event)" class="adm-input">
+              <option value="">Selecciona</option>
+              @for (m of materias; track m.id) { <option [value]="m.id">{{ m.nombre }} ({{ m.unidad }})</option> }
+            </select>
+          </label>
+          <label class="adm-field md:col-span-2">Cantidad
+            <input type="number" [attr.min]="porPieza ? 1 : 0.000001" [attr.step]="porPieza ? 1 : 0.000001" name="cantidad" [(ngModel)]="nueva.cantidad" class="adm-input" />
+            @if (porPieza) { <small class="mt-1 block text-xs text-slate-500">Se compra por pieza completa: solo números enteros.</small> } @else if (materiaElegida) { <small class="mt-1 block text-xs text-slate-500">Cantidad en {{ materiaElegida.unidad }}. Puedes registrar fracciones; el sobrante permanece en inventario.</small> }
+          </label>
+          <label class="adm-field md:col-span-2">Costo total (MXN)
+            <input type="number" min="0" name="costo" [(ngModel)]="nueva.costo_total" class="adm-input" />
+          </label>
+          <label class="adm-field md:col-span-2">Fecha
+            <input type="date" name="fecha" [(ngModel)]="nueva.fecha" class="adm-input" />
+          </label>
+        </div>
+        <div class="adm-form-actions">
+          <button type="button" (click)="mostrarCompra = false" class="adm-btn adm-btn-outline">Cancelar</button>
+          <button type="submit" class="adm-btn adm-btn-dark">Registrar compra</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  @if (vista === 'proveedores') {
+    <app-abc (cambios)="cargarTodo()" />
+  }
+
+  @if (vista === 'compras') {
+    <section class="adm-card">
+      <div class="adm-card-head">
+        <h2 class="adm-card-title">Historial de compras</h2>
+        <button type="button" (click)="abrirCompra()" class="adm-btn adm-btn-primary adm-btn-sm">+ Registrar compra</button>
+      </div>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>Fecha</th><th>Proveedor</th><th>Materia</th><th class="num">Cantidad</th><th class="num">Costo</th><th class="text-right">Acciones</th></tr></thead>
+          <tbody>
+            @for (c of pagCompras.recortar(compras); track c.id) {
+              <tr>
+                <td class="whitespace-nowrap">{{ c.fecha | date:'dd MMM yyyy' }}</td>
+                <td>{{ c.proveedor }}</td>
+                <td>{{ c.materia }}</td>
+                <td class="num">{{ c.cantidad | number:'1.0-4' }}</td>
+                <td class="num">{{ c.costo_total | number:'1.2-2' }} MXN</td>
+                <td><div class="adm-actions"><button type="button" (click)="eliminarCompra(c)" class="adm-btn adm-btn-danger adm-btn-sm">Revertir</button></div></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="adm-table-empty">Sin compras</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-paginador [paginacion]="pagCompras" [total]="compras.length" />
+    </section>
+  }
+
+  @if (vista === 'reposicion') {
+    <section class="adm-card">
+      <div class="adm-card-head">
+        <div>
+          <h2 class="adm-card-title">Reposición de materia prima</h2>
+          <p class="adm-card-sub">Materias por debajo de su mínimo, con su proveedor</p>
+        </div>
+      </div>
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead><tr><th>Materia</th><th class="num">Existencia</th><th class="num">Mínimo</th><th>Proveedor</th><th></th></tr></thead>
+          <tbody>
+            @for (m of pagReposicion.recortar(reposicion); track m.id) {
+              <tr>
+                <td class="font-medium text-slate-900">{{ m.nombre }}</td>
+                <td class="num">{{ m.existencia | number:'1.0-4' }} {{ m.unidad }}</td>
+                <td class="num">{{ m.stock_minimo | number:'1.0-4' }}</td>
+                <td>{{ m.proveedor ?? 'Sin proveedor' }}</td>
+                <td class="text-right"><button type="button" (click)="pedirA(m)" class="adm-btn adm-btn-primary adm-btn-sm">Preparar compra</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="adm-table-empty">Ninguna materia prima está bajo su mínimo</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-paginador [paginacion]="pagReposicion" [total]="reposicion.length" />
+    </section>
+  }
+</div>

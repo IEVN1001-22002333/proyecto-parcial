@@ -1,0 +1,106 @@
+<div class="mx-auto max-w-3xl space-y-8">
+  <a appReveal="fade" routerLink="/historial" class="group inline-flex items-center gap-2 text-sm">
+    <span class="transition-transform duration-500 ease-fluid group-hover:-translate-x-1">‹</span>
+    <span class="link-anim">Volver al historial de compras</span>
+  </a>
+  @if (error) { <p class="text-sm text-cc-red">{{ error }}</p> }
+
+  @if (!datos && !error) {
+    <div class="space-y-4">
+      <div class="esqueleto h-10 w-2/3 rounded-full"></div>
+      <div class="esqueleto h-56 w-full rounded-[2rem]"></div>
+    </div>
+  }
+
+  @if (datos) {
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-2">
+        <h1 appReveal="group" class="text-3xl font-medium leading-tight tracking-tight md:text-5xl">
+          <span class="linea"><span style="--i: 0">Pedido {{ datos.pedido.folio }}</span></span>
+        </h1>
+        <p appReveal [revealDelay]="200" class="text-sm text-slate-500">Realizado el {{ datos.pedido.fecha_pedido | date:'dd MMM yyyy' }} · {{ datos.detalles.length }} productos</p>
+      </div>
+      <div appReveal="fade" [revealDelay]="300" class="text-right">
+        <span class="rounded-full px-3.5 py-1.5 text-sm" [class]="claseEstado(datos.pedido.estado)">{{ etiqueta(datos.pedido.estado) }}</span>
+        @if (datos.entrega?.fecha_entrega) {
+          <p class="mt-2 text-sm text-slate-500">Entregado el {{ datos.entrega.fecha_entrega | date:'dd MMM yyyy' }}</p>
+        }
+      </div>
+    </div>
+
+    @if (datos.aviso) {
+      <p appReveal [revealDelay]="120" class="rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-800 ring-1 ring-amber-200" role="status">{{ datos.aviso }}</p>
+    }
+
+    <div appReveal [revealDelay]="150" class="space-y-3 rounded-[2rem] bg-white p-7 shadow-sm ring-1 ring-stone-200/70">
+      <p class="text-xs tracking-[0.3em] text-slate-500">PRODUCTO</p>
+      @for (d of datos.detalles; track $index; let i = $index) {
+        <div appReveal [revealDelay]="250 + i * 90" class="flex items-center gap-4 border-b border-stone-200 py-3 last:border-0">
+          @if (fotoDe(d)) {
+            <img [src]="fotoDe(d)" [alt]="d.producto" class="h-20 w-20 rounded-2xl object-cover" />
+          } @else {
+            <div class="madera h-20 w-20 rounded-2xl opacity-80"></div>
+          }
+          <div class="flex-1">
+            <p class="font-medium">{{ d.producto }}</p>
+            <p class="text-sm text-slate-500">Cantidad: {{ d.cantidad }} · Precio unitario: {{ d.precio_unitario | number:'1.0-0' }} MXN</p>
+          </div>
+          <p class="font-medium">{{ d.precio_unitario * d.cantidad | number:'1.0-0' }} MXN</p>
+        </div>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div appReveal [revealDelay]="100" class="space-y-2.5 rounded-[2rem] bg-white p-7 text-sm shadow-sm ring-1 ring-stone-200/70">
+        <p class="text-lg font-medium tracking-tight">Información de entrega</p>
+        <p>Fecha de entrega: {{ datos.pedido.fecha_entrega ? (datos.pedido.fecha_entrega | date:'dd MMM yyyy') : 'Por definir' }}</p>
+        <p>Dirección: {{ datos.pedido.direccion_entrega || 'Sin dirección registrada' }}</p>
+        <p>Armado: {{ datos.pedido.armado_opcional ? 'Sí' : 'No' }}</p>
+        @if (datos.pago) {
+          <p>Pago: {{ datos.pago.metodo === 'efectivo' ? 'Efectivo en sucursal' : 'Tarjeta' }} · {{ datos.pago.estado === 'confirmado' ? 'confirmado' : 'pendiente' }}</p>
+        }
+        @if (datos.pedido.estado === 'entregado') { <p class="pt-2 text-emerald-700">Tu pedido fue entregado.</p> }
+      </div>
+
+      <div appReveal [revealDelay]="220" class="space-y-2.5 rounded-[2rem] bg-white p-7 text-sm shadow-sm ring-1 ring-stone-200/70">
+        <p class="text-lg font-medium tracking-tight">Resumen del pedido</p>
+        <p class="flex justify-between"><span>Productos</span><span>{{ datos.detalles.length }}</span></p>
+        <p class="flex justify-between gap-4"><span>Subtotal</span><span class="whitespace-nowrap"><span [appCountUp]="datos.pedido.subtotal" countDecimals="2"></span> MXN</span></p>
+        <p class="flex justify-between gap-4"><span>Descuento (5% por 2 o más piezas)</span><span class="whitespace-nowrap">-<span [appCountUp]="datos.pedido.descuento" countDecimals="2"></span> MXN</span></p>
+        @if (datos.pedido.armado_opcional) {
+          <p class="flex justify-between gap-4"><span>Armado</span><span class="whitespace-nowrap">+<span [appCountUp]="datos.pedido.costo_armado" countDecimals="2"></span> MXN</span></p>
+        }
+        <p class="flex justify-between gap-4 pt-1 text-xl font-semibold tracking-tight"><span>Total</span><span class="whitespace-nowrap"><span [appCountUp]="datos.pedido.total" countDecimals="2"></span> MXN</span></p>
+      </div>
+    </div>
+
+    @if (datos.pedido.estado === 'entregado') {
+      <div appReveal [revealDelay]="150" class="space-y-4 rounded-[2rem] bg-white p-7 text-center shadow-sm ring-1 ring-stone-200/70">
+        @if (calificacionGuardada !== null) {
+          <p class="text-lg font-medium tracking-tight">Gracias por calificar tu pedido</p>
+          <p class="text-3xl tracking-widest" aria-label="Tu calificación">
+            @for (n of estrellas; track n) {
+              <span [class]="n <= calificacionGuardada ? 'text-cc-amber' : 'text-stone-300'">★</span>
+            }
+          </p>
+          <p class="text-sm text-slate-500">Calificaste este pedido con {{ calificacionGuardada }} de 5.</p>
+        } @else {
+          <p class="text-lg font-medium tracking-tight">¿Cómo fue tu experiencia?</p>
+          <p class="text-sm text-slate-500">Califica tu pedido del 1 al 5. Solo puedes hacerlo una vez.</p>
+          <div class="flex justify-center gap-1 text-4xl" (mouseleave)="sobre = 0">
+            @for (n of estrellas; track n) {
+              <button type="button" (click)="elegida = n" (mouseenter)="sobre = n" [attr.aria-label]="n + ' de 5'"
+                [class]="'transition duration-200 hover:scale-110 ' + (n <= (sobre || elegida) ? 'text-cc-amber' : 'text-stone-300')">★</button>
+            }
+          </div>
+          @if (errorCalificacion) { <p class="text-sm text-cc-red" role="alert">{{ errorCalificacion }}</p> }
+          <button type="button" (click)="calificar()" [disabled]="enviando" class="rounded-full bg-cc-brand px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-cc-brand/85 disabled:opacity-60">
+            {{ enviando ? 'Enviando…' : 'Enviar calificación' }}
+          </button>
+        }
+      </div>
+    }
+
+    <p class="text-center text-xs text-slate-400">Todos los importes están expresados en pesos mexicanos (MXN).</p>
+  }
+</div>

@@ -1,0 +1,26 @@
+<div class="mx-auto max-w-5xl space-y-20 py-8 md:py-14">
+  <header class="space-y-6 text-center">
+    <p appReveal="fade" [revealDelay]="100" class="text-xs tracking-[0.3em] text-slate-500">QUIÉNES SOMOS</p>
+    <h1 appReveal="group" [revealDelay]="150" class="text-4xl font-medium leading-tight tracking-tight text-slate-900 md:text-6xl">
+      <span class="linea"><span style="--i: 0">Muebles vintage hechos en México,</span></span>
+      <span class="linea"><span style="--i: 1">directo de fábrica a tu casa</span></span>
+    </h1>
+  </header>
+
+  <div class="border-t border-stone-300">
+    @for (s of secciones; track s.titulo; let i = $index) {
+      <section appReveal="group" class="relative grid gap-4 py-12 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
+        <span class="trazo absolute inset-x-0 top-0 h-px bg-slate-900" [style.--reveal-delay]="'150ms'"></span>
+        <div appReveal="fade" class="flex items-baseline gap-4">
+          <span class="text-lg text-cc-brand">0{{ i + 1 }}</span>
+          <h2 class="text-2xl font-medium tracking-tight md:text-3xl">{{ s.titulo }}</h2>
+        </div>
+        <p appReveal [revealDelay]="150" class="text-lg leading-relaxed text-slate-600">{{ s.texto }}</p>
+      </section>
+    }
+  </div>
+
+  <div appReveal class="text-center">
+    <a routerLink="/catalogo" class="btn-pill btn-amber"><span>Ver catálogo</span><span class="btn-flecha">→</span></a>
+  </div>
+</div>

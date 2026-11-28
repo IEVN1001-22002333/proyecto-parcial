@@ -1,0 +1,100 @@
+<div class="adm-page">
+  <div class="adm-header">
+    <div>
+      <h1 class="adm-title">Ventas y pagos</h1>
+      <p class="adm-subtitle">Cobros, métodos de pago y saldos</p>
+    </div>
+    <div class="adm-toolbar">
+      <input type="month" [(ngModel)]="mes" (ngModelChange)="cargar()" name="mes" aria-label="Mes" class="adm-input w-auto" />
+      <button type="button" (click)="mostrarForm = !mostrarForm" class="adm-btn adm-btn-primary">+ Registrar pago</button>
+    </div>
+  </div>
+
+  @if (resumen) {
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div class="adm-kpi"><p class="adm-kpi-label">Ventas del mes</p><p class="adm-kpi-value">{{ resumen.ventas | number:'1.0-0' }} <span class="text-base font-medium text-slate-500">MXN</span></p></div>
+      <div class="adm-kpi"><p class="adm-kpi-label">Cobrado</p><p class="adm-kpi-value">{{ resumen.cobrado | number:'1.0-0' }} <span class="text-base font-medium text-slate-500">MXN</span></p></div>
+      <div class="adm-kpi"><p class="adm-kpi-label">Pendiente de cobro</p><p class="adm-kpi-value">{{ resumen.pendiente_cobro | number:'1.0-0' }} <span class="text-base font-medium text-slate-500">MXN</span></p></div>
+    </div>
+
+    <section class="adm-card adm-card-body">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <p class="adm-card-title">Avance de cobro del mes</p>
+        <p class="text-sm font-semibold tabular-nums text-slate-900">{{ resumen.avance_cobro_pct }}% cobrado</p>
+      </div>
+      <div class="adm-progress mt-3 h-2.5"><div [style.width.%]="resumen.avance_cobro_pct"></div></div>
+      <p class="mt-2 text-xs text-slate-500">{{ resumen.cobrado | number:'1.0-0' }} MXN de {{ resumen.ventas | number:'1.0-0' }} MXN</p>
+    </section>
+  }
+
+  @if (error && !mostrarForm) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+
+  @if (mostrarForm) {
+    <app-modal titulo="Registrar pago" ancho="max-w-2xl" [cerrarAlFondo]="false" (cerrar)="mostrarForm = false">
+      <form (ngSubmit)="registrar()" class="space-y-5">
+        @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="adm-field">Pedido
+            <select name="pedido" [(ngModel)]="nuevo.pedido_id" class="adm-input">
+              <option value="">Selecciona</option>
+              @for (p of pedidos; track p.id) { <option [value]="p.id">{{ p.folio }} · {{ p.cliente }}</option> }
+            </select>
+          </label>
+          <label class="adm-field">Monto (MXN)
+            <input type="number" min="0" name="monto" [(ngModel)]="nuevo.monto" class="adm-input" />
+          </label>
+          <label class="adm-field">Método
+            <select name="metodo" [(ngModel)]="nuevo.metodo" class="adm-input">
+              <option value="tarjeta">Tarjeta</option>
+              <option value="transferencia">Transferencia</option>
+              <option value="efectivo">Efectivo</option>
+            </select>
+          </label>
+          <label class="adm-field">Estado
+            <select name="estado" [(ngModel)]="nuevo.estado" class="adm-input">
+              <option value="pendiente">Pendiente</option>
+              <option value="confirmado">Confirmado</option>
+              <option value="rechazado">Rechazado</option>
+            </select>
+          </label>
+        </div>
+        <div class="adm-form-actions">
+          <button type="button" (click)="mostrarForm = false" class="adm-btn adm-btn-outline">Cancelar</button>
+          <button type="submit" class="adm-btn adm-btn-dark">Registrar</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  <div class="adm-card">
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr><th>Pago</th><th>Pedido</th><th>Cliente</th><th>Método</th><th class="num">Monto</th><th>Fecha</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        @for (p of paginacion.recortar(pagos); track p.id) {
+          <tr>
+            <td class="text-slate-500">#P {{ p.id }}</td>
+            <td class="font-medium text-slate-900">{{ p.folio }}</td>
+            <td>{{ p.cliente }}</td>
+            <td class="capitalize">{{ p.metodo }}</td>
+            <td class="num">{{ p.monto | number:'1.0-2' }} MXN</td>
+            <td class="whitespace-nowrap">{{ p.fecha | date:'dd MMM yyyy' }}</td>
+            <td>
+              <select [ngModel]="p.estado" (ngModelChange)="cambiarEstado(p, $event)" [name]="'estado' + p.id" aria-label="Estado del pago" [class]="'adm-badge-select ' + claseEstado(p.estado)">
+                <option value="pendiente">Pendiente</option>
+                <option value="confirmado">Confirmado</option>
+                <option value="rechazado">Rechazado</option>
+              </select>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="adm-table-empty">Sin pagos en este periodo</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-paginador [paginacion]="paginacion" [total]="pagos.length" />
+  </div>
+</div>

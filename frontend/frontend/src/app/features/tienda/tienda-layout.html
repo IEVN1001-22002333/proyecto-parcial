@@ -1,0 +1,122 @@
+<div class="tienda flex min-h-screen flex-col">
+  <!-- Barra de progreso de lectura -->
+  <div #barra class="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] origin-left scale-x-0 bg-cc-amber"></div>
+
+  <header class="cabecera-tienda sticky top-0 z-50" [class.con-scroll]="conScroll()">
+    <div
+      class="mx-auto flex max-w-7xl items-center gap-3 px-5 transition-[padding] duration-500 ease-fluid md:gap-4 md:px-8"
+      [class]="conScroll() ? 'py-2.5' : 'py-4'"
+    >
+      <a routerLink="/" (click)="cerrarMenu()" class="order-1 mr-auto md:mr-6">
+        <img src="logo-cliente.png" alt="Cap'n checo's Ottoman Empire" class="w-auto transition-[height] duration-500 ease-fluid" [class]="conScroll() ? 'h-9 md:h-10' : 'h-11 md:h-14'" />
+      </a>
+
+      <!-- Carrito siempre visible (en móvil queda junto a la hamburguesa) -->
+      @if (!esAdmin()) {
+        <a
+          routerLink="/carrito"
+          (click)="cerrarMenu()"
+          class="order-2 flex items-center gap-2 rounded-full border border-stone-300 bg-white/60 px-4 py-1.5 text-sm transition duration-300 hover:border-slate-800 hover:bg-white md:order-3"
+        >
+          Carrito
+          <span
+            class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold transition-colors duration-300"
+            [class]="piezas() > 0 ? 'bg-cc-amber text-slate-900' : 'bg-stone-200 text-slate-500'"
+            [class.rebote]="rebote()"
+          >{{ piezas() }}</span>
+        </a>
+      }
+
+      <button
+        type="button"
+        (click)="alternarMenu()"
+        [attr.aria-expanded]="menuAbierto()"
+        aria-label="Abrir menú"
+        class="order-3 grid h-10 w-10 place-items-center rounded-full border border-stone-300 bg-white/60 md:hidden"
+      >
+        <span class="relative block h-3 w-4">
+          <span class="absolute left-0 h-[1.5px] w-4 bg-slate-800 transition-all duration-500 ease-fluid" [class]="menuAbierto() ? 'top-[5px] rotate-45' : 'top-0'"></span>
+          <span class="absolute left-0 top-[5px] h-[1.5px] w-4 bg-slate-800 transition-all duration-300" [class.opacity-0]="menuAbierto()"></span>
+          <span class="absolute left-0 h-[1.5px] w-4 bg-slate-800 transition-all duration-500 ease-fluid" [class]="menuAbierto() ? 'top-[5px] -rotate-45' : 'top-[10px]'"></span>
+        </span>
+      </button>
+
+      <!-- Panel: en móvil es un desplegable; en escritorio sus hijos se integran a la fila -->
+      <div
+        class="absolute inset-x-0 top-full flex flex-col gap-5 border-b border-stone-200 bg-cc-fondo px-5 pb-6 pt-3 shadow-xl backdrop-blur-xl transition-all duration-500 ease-fluid md:contents"
+        [class]="menuAbierto() ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-3 opacity-0 md:visible md:translate-y-0 md:opacity-100'"
+      >
+        <nav class="flex flex-col gap-1 text-sm md:order-2 md:mr-auto md:flex-row md:items-center md:gap-1">
+          <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="bg-cc-amber text-slate-900" (click)="cerrarMenu()" class="rounded-full px-4 py-2 transition-colors duration-300 hover:bg-stone-200/70">Inicio</a>
+          <a routerLink="/quienes-somos" routerLinkActive="bg-cc-amber text-slate-900" (click)="cerrarMenu()" class="rounded-full px-4 py-2 transition-colors duration-300 hover:bg-stone-200/70">Quién somos</a>
+          <a routerLink="/catalogo" routerLinkActive="bg-cc-amber text-slate-900" (click)="cerrarMenu()" class="rounded-full px-4 py-2 transition-colors duration-300 hover:bg-stone-200/70">Catálogo</a>
+          @if (esCliente()) {
+            <a routerLink="/historial" routerLinkActive="bg-cc-amber text-slate-900" (click)="cerrarMenu()" class="rounded-full px-4 py-2 transition-colors duration-300 hover:bg-stone-200/70">Mis compras</a>
+          }
+        </nav>
+
+        <div class="flex flex-wrap items-center gap-3 text-sm md:order-4">
+          @if (esAdmin()) {
+            <a routerLink="/admin/dashboard" class="rounded-full bg-slate-800 px-4 py-2 font-medium text-white transition duration-300 hover:bg-slate-700">Panel de administración</a>
+          }
+          @if (usuario) {
+            <span class="text-slate-600">{{ usuario.nombre }}</span>
+            <button (click)="salir()" class="link-anim text-cc-red">Salir</button>
+          } @else {
+            <a routerLink="/login" (click)="cerrarMenu()" class="rounded-full border border-stone-300 px-4 py-2 transition duration-300 hover:border-slate-800 hover:bg-white">Iniciar sesión</a>
+            <a routerLink="/registro" (click)="cerrarMenu()" class="rounded-full bg-cc-amber px-4 py-2 font-medium text-slate-900 transition duration-300 hover:bg-cc-amber-hover">Registrarte</a>
+          }
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-8">
+    <router-outlet />
+  </main>
+
+  <footer class="mt-24 overflow-hidden bg-cc-brand text-white/90">
+    <div class="mx-auto max-w-7xl px-5 pb-10 pt-16 md:px-8">
+      <div class="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div appReveal class="space-y-5">
+          <p class="text-2xl font-bold tracking-tight text-white">Cap'n checo's</p>
+          <p class="max-w-sm text-lg leading-snug text-white/80">El encanto de ayer. Tu hogar, hoy.</p>
+          <a routerLink="/catalogo" class="btn-pill btn-amber"><span>Explorar la colección</span><span class="btn-flecha">→</span></a>
+        </div>
+
+        <div appReveal [revealDelay]="120" class="space-y-4">
+          <p class="text-xs tracking-[0.3em] text-white/50">EXPLORA</p>
+          <ul class="space-y-2 text-lg">
+            <li><a routerLink="/" class="link-anim">Inicio</a></li>
+            <li><a routerLink="/quienes-somos" class="link-anim">Quién somos</a></li>
+            <li><a routerLink="/catalogo" class="link-anim">Catálogo</a></li>
+          </ul>
+        </div>
+
+        <div appReveal [revealDelay]="220" class="space-y-4">
+          <p class="text-xs tracking-[0.3em] text-white/50">TU CUENTA</p>
+          <ul class="space-y-2 text-lg">
+            @if (usuario) {
+              @if (esCliente()) {
+                <li><a routerLink="/historial" class="link-anim">Mis compras</a></li>
+              }
+              @if (!esAdmin()) {
+                <li><a routerLink="/carrito" class="link-anim">Carrito</a></li>
+              }
+            } @else {
+              <li><a routerLink="/login" class="link-anim">Iniciar sesión</a></li>
+              <li><a routerLink="/registro" class="link-anim">Registrarte</a></li>
+            }
+          </ul>
+        </div>
+      </div>
+
+      <p class="mt-16 select-none text-[clamp(3rem,13vw,10rem)] font-bold leading-none tracking-tighter text-white/10" aria-hidden="true">Cap'n checo's</p>
+
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-6 text-xs text-white/50">
+        <span>© {{ anio }} Cap'n checo's</span>
+        <span>Todos los importes están expresados en pesos mexicanos (MXN).</span>
+      </div>
+    </div>
+  </footer>
+</div>

@@ -1,0 +1,158 @@
+<div class="adm-page">
+  <app-pestanas [opciones]="pestanas" [activa]="vista" (activaChange)="cambiarVista($event)" />
+
+  @if (vista === 'materias') {
+    <app-abc (cambios)="cargar()" />
+  }
+
+  @if (vista === 'reposicion') {
+  <section class="adm-card">
+    <div class="adm-card-head">
+      <div>
+        <h2 class="adm-card-title">Reposición de materia prima</h2>
+        <p class="adm-card-sub">{{ reposicion.length }} materiales bajo su mínimo</p>
+      </div>
+      <a routerLink="/admin/proveedores" class="adm-btn adm-btn-outline adm-btn-sm">Registrar compra</a>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Materia</th><th class="num">Existencia</th><th class="num">Mínimo</th><th class="num">Faltan</th><th>Proveedor</th></tr></thead>
+        <tbody>
+          @for (m of pagReposicion.recortar(reposicion); track m.id) {
+            <tr>
+              <td class="font-medium text-slate-900">{{ m.nombre }}</td>
+              <td class="num">{{ m.existencia | number:'1.0-4' }} {{ m.unidad }}</td>
+              <td class="num">{{ m.stock_minimo | number:'1.0-4' }}</td>
+              <td class="num">{{ m.faltante | number:'1.0-4' }}</td>
+              <td>{{ m.proveedor ?? 'Sin proveedor' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="adm-table-empty">Ninguna materia prima está bajo su mínimo</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginador [paginacion]="pagReposicion" [total]="reposicion.length" />
+  </section>
+  }
+
+  @if (vista === 'restos') {
+  @if (mensaje) { <p class="adm-alert adm-alert-ok" role="status">{{ mensaje }}</p> }
+  @if (error) { <p class="adm-alert adm-alert-error" role="alert">{{ error }}</p> }
+  <section class="adm-card">
+    <div class="adm-card-head">
+      <div>
+        <h2 class="adm-card-title">Restos de materia prima</h2>
+        <p class="adm-card-sub">{{ restos.length }} trozos disponibles, {{ inutiles() }} sin uso en ninguna receta. La producción usa primero el resto más chico que alcance.</p>
+      </div>
+      @if (inutiles() > 0) {
+        <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" (click)="descartarInutiles()">Descartar inútiles ({{ inutiles() }})</button>
+      }
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Materia</th><th>Medidas</th><th>Origen</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          @for (r of pagRestos.recortar(restos); track r.id) {
+            <tr>
+              <td class="font-medium text-slate-900">{{ r.materia }}</td>
+              <td class="whitespace-nowrap">{{ r.medida }}</td>
+              <td class="text-slate-500">{{ r.origen }}</td>
+              <td class="whitespace-nowrap">{{ r.creado_en | date:'dd MMM yyyy' }}</td>
+              <td>
+                @if (r.util) {
+                  <span class="adm-badge bg-emerald-50 text-emerald-700">Útil</span>
+                } @else {
+                  <span class="adm-badge bg-red-50 text-cc-red">Sin uso</span>
+                }
+              </td>
+              <td class="text-right whitespace-nowrap">
+                @if (confirmando === 'r' + r.id) {
+                  <span class="mr-2 text-sm text-slate-600">¿Eliminar este resto?</span>
+                  <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" (click)="eliminarResto(r)">Sí, eliminar</button>
+                  <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" (click)="cancelarConfirmacion()">No</button>
+                } @else {
+                  @if (!r.util) {
+                    <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" (click)="descartar(r)">Descartar</button>
+                  }
+                  <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" (click)="pedirConfirmacion('r' + r.id)">Eliminar</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="adm-table-empty">No hay restos disponibles</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginador [paginacion]="pagRestos" [total]="restos.length" />
+  </section>
+
+  <section class="adm-card">
+    <div class="adm-card-head">
+      <div>
+        <h2 class="adm-card-title">Historial de merma</h2>
+        <p class="adm-card-sub">Sobrantes que no cupieron en ninguna receta o que se descartaron. Si cambias una receta y una merma ya cabe, regresa sola a restos.</p>
+      </div>
+      @if (recuperables() > 0) {
+        <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" (click)="recuperarMermas()">Recuperar las que ya caben ({{ recuperables() }})</button>
+      }
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Fecha</th><th>Materia</th><th>Medidas</th><th>Motivo</th><th></th></tr></thead>
+        <tbody>
+          @for (m of pagMermas.recortar(mermas); track m.id) {
+            <tr>
+              <td class="whitespace-nowrap">{{ m.fecha | date:'dd MMM yyyy HH:mm' }}</td>
+              <td>{{ m.materia }}</td>
+              <td class="whitespace-nowrap">{{ m.medida }}</td>
+              <td class="text-slate-500">
+                {{ m.motivo }}
+                @if (m.util) { <span class="adm-badge bg-emerald-50 text-emerald-700">Ya cabe en una receta</span> }
+              </td>
+              <td class="text-right whitespace-nowrap">
+                @if (confirmando === 'm' + m.id) {
+                  <span class="mr-2 text-sm text-slate-600">¿Eliminar esta merma?</span>
+                  <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" (click)="eliminarMerma(m)">Sí, eliminar</button>
+                  <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" (click)="cancelarConfirmacion()">No</button>
+                } @else {
+                  <button type="button" class="adm-btn adm-btn-danger adm-btn-sm" (click)="pedirConfirmacion('m' + m.id)">Eliminar</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="adm-table-empty">Sin merma registrada</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginador [paginacion]="pagMermas" [total]="mermas.length" />
+  </section>
+  }
+
+  @if (vista === 'movimientos') {
+  <section class="adm-card">
+    <div class="adm-card-head"><h2 class="adm-card-title">Movimientos de materia prima</h2></div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Fecha</th><th>Materia</th><th>Tipo</th><th class="num">Cantidad</th><th>Motivo</th></tr></thead>
+        <tbody>
+          @for (m of pagMovimientos.recortar(movimientos); track m.id) {
+            <tr>
+              <td class="whitespace-nowrap">{{ m.fecha | date:'dd MMM yyyy HH:mm' }}</td>
+              <td>{{ m.materia }}</td>
+              <td class="capitalize">{{ m.tipo }}</td>
+              <td class="num">{{ m.cantidad | number:'1.0-4' }}</td>
+              <td class="text-slate-500">{{ m.motivo }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="adm-table-empty">Sin movimientos</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginador [paginacion]="pagMovimientos" [total]="movimientos.length" />
+  </section>
+  }
+</div>

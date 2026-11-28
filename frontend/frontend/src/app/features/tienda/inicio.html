@@ -1,0 +1,143 @@
+<div class="space-y-28 md:space-y-36">
+  <!-- HERO -->
+  <section class="grid items-center gap-10 py-6 md:grid-cols-[1.05fr_0.95fr] md:gap-16 md:py-12">
+    <div class="space-y-7">
+      <p appReveal="fade" [revealDelay]="100" class="text-xs tracking-[0.3em] text-slate-500">EL CARÁCTER DE LO EXTRAORDINARIO</p>
+
+      <h1 appReveal="group" [revealDelay]="150" class="text-5xl font-medium leading-[1.05] tracking-tight text-slate-900 md:whitespace-nowrap md:text-[clamp(3rem,4.6vw,4.25rem)]">
+        <span class="linea"><span style="--i: 0">El encanto de ayer.</span></span>
+        <span class="linea"><span style="--i: 1">Tu hogar, <em class="font-normal text-cc-brand">hoy.</em></span></span>
+      </h1>
+
+      <p appReveal [revealDelay]="450" class="max-w-md text-lg leading-relaxed text-slate-600">
+        Mobiliario de alma vintage, madera de calidad y detalles artesanales. Piezas que transforman espacios en historias.
+      </p>
+
+      <div appReveal [revealDelay]="600" class="flex flex-wrap items-center gap-4">
+        <a routerLink="/catalogo" class="btn-pill btn-brand"><span>Explorar la colección</span><span class="btn-flecha">→</span></a>
+        <a routerLink="/quienes-somos" class="btn-ghost">Conoce nuestra esencia</a>
+      </div>
+    </div>
+
+    <!-- Visual: una cápsula que se abre hasta convertirse en el marco de la foto -->
+    <div class="relative">
+      <div appReveal="mask" [revealDelay]="200" class="madera relative aspect-[4/5] w-full overflow-hidden shadow-2xl shadow-cc-brand/20">
+        @if (destacados.length && foto(destacados[0])) {
+          <img [src]="foto(destacados[0])" [alt]="destacados[0].nombre" appParallax="0.08" class="absolute inset-x-0 -top-[7%] h-[114%] w-full object-cover" />
+        }
+        <div class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"></div>
+      </div>
+
+      @if (destacados.length) {
+        <a
+          [routerLink]="['/producto', destacados[0].id]"
+          class="vidrio flotar group absolute -bottom-6 left-4 flex max-w-[78%] items-center gap-4 rounded-2xl p-3 pr-4 transition-transform duration-500 ease-fluid hover:-translate-y-1 md:-left-8"
+        >
+          @if (foto(destacados[0])) {
+            <img [src]="foto(destacados[0])" [alt]="destacados[0].nombre" class="h-14 w-14 rounded-xl object-cover" />
+          } @else {
+            <div class="madera h-14 w-14 rounded-xl"></div>
+          }
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-slate-900">{{ destacados[0].nombre }}</p>
+            <p class="text-xs text-slate-700">{{ destacados[0].precio_base | number:'1.0-0' }} MXN</p>
+          </div>
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cc-brand text-sm text-white transition-transform duration-500 ease-fluid group-hover:-rotate-45">→</span>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- CINTA -->
+  <section class="cinta -mx-5 overflow-hidden border-y border-stone-300/70 py-5 md:-mx-8" aria-hidden="true">
+    <div class="cinta-pista flex gap-12 pr-12 text-2xl font-medium tracking-tight text-slate-400 md:text-3xl">
+      @for (vuelta of [0, 1]; track vuelta) {
+        @for (item of cinta; track item) {
+          <span class="flex shrink-0 items-center gap-12">{{ item }} <span class="text-cc-amber">✦</span></span>
+        }
+      }
+    </div>
+  </section>
+
+  <!-- EL ARTE DE HABITAR -->
+  <section class="grid gap-12 md:grid-cols-[0.9fr_1.1fr] md:gap-20">
+    <div class="space-y-5 md:sticky md:top-28 md:self-start">
+      <p appReveal="fade" class="text-xs tracking-[0.3em] text-slate-500">DISEÑADO PARA PERDURAR</p>
+      <h2 appReveal="group" class="text-4xl font-medium leading-tight tracking-tight md:text-6xl">
+        <span class="mb-3 block text-lg font-normal text-cc-brand">01</span>
+        <span class="linea"><span style="--i: 0">El arte</span></span>
+        <span class="linea"><span style="--i: 1">de habitar</span></span>
+      </h2>
+    </div>
+
+    <div class="border-t border-stone-300">
+      @for (p of pilares; track p.titulo; let i = $index) {
+        <div appReveal [revealDelay]="i * 90" class="border-b border-stone-300">
+          <button
+            type="button"
+            (click)="alternar(i)"
+            [attr.aria-expanded]="abierto() === i"
+            class="group flex w-full items-center justify-between gap-6 py-6 text-left"
+          >
+            <span class="text-xl font-medium tracking-tight transition-colors duration-300 group-hover:text-cc-brand md:text-2xl">{{ p.titulo }}</span>
+            <span
+              class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-stone-400 text-lg transition-all duration-500 ease-fluid group-hover:border-cc-brand"
+              [class]="abierto() === i ? 'rotate-45 border-cc-brand bg-cc-brand text-white' : ''"
+            >+</span>
+          </button>
+          <div class="acordeon-cuerpo" [class.abierto]="abierto() === i">
+            <div><p class="max-w-lg pb-6 leading-relaxed text-slate-600">{{ p.texto }}</p></div>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- PIEZAS DESTACADAS (datos reales del catálogo) -->
+  @if (destacados.length) {
+    <section class="space-y-10">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <h2 appReveal="group" class="max-w-xl text-3xl font-medium leading-tight tracking-tight md:text-5xl">
+          <span class="linea"><span style="--i: 0">Piezas que quedan</span></span>
+          <span class="linea"><span style="--i: 1">para siempre.</span></span>
+        </h2>
+        <a appReveal [revealDelay]="200" routerLink="/catalogo" class="btn-pill btn-brand"><span>Ver todo el catálogo</span><span class="btn-flecha">→</span></a>
+      </div>
+
+      <div class="grid gap-6 md:grid-cols-3">
+        @for (p of destacados; track p.id; let i = $index) {
+          <a [routerLink]="['/producto', p.id]" appReveal [revealDelay]="i * 120" class="group block">
+            <div class="relative aspect-[4/5] overflow-hidden rounded-3xl bg-white ring-1 ring-stone-200/80">
+              @if (foto(p)) {
+                <img [src]="foto(p)" [alt]="p.nombre" class="h-full w-full object-cover transition-transform duration-[1400ms] ease-fluid group-hover:scale-[1.07]" />
+              } @else {
+                <div class="madera h-full w-full opacity-90 transition-transform duration-[1400ms] ease-fluid group-hover:scale-[1.07]"></div>
+              }
+              <span class="vidrio absolute bottom-4 left-4 translate-y-3 rounded-full px-4 py-2 text-xs font-semibold opacity-0 transition-all duration-500 ease-fluid group-hover:translate-y-0 group-hover:opacity-100">Ver detalle →</span>
+            </div>
+            <div class="mt-4 flex items-baseline justify-between gap-4">
+              <p class="link-anim font-medium">{{ p.nombre }}</p>
+              <p class="text-sm text-slate-600">{{ p.precio_base | number:'1.0-0' }} MXN</p>
+            </div>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- FRASE DE CIERRE -->
+  <section class="border-t border-stone-300 pt-16 text-center">
+    <p appReveal="group" class="space-y-1 text-3xl font-medium leading-snug tracking-tight text-slate-900 md:text-5xl">
+      @for (linea of frase; track $index; let l = $index) {
+        <span class="block">
+          @for (palabra of linea; track $index; let w = $index) {
+            <span class="palabra"><span [style.--i]="indicePalabra(l, w)">{{ palabra }}&nbsp;</span></span>
+          }
+        </span>
+      }
+    </p>
+    <div appReveal [revealDelay]="500" class="mt-10">
+      <a routerLink="/catalogo" class="btn-pill btn-amber"><span>Explorar la colección</span><span class="btn-flecha">→</span></a>
+    </div>
+  </section>
+</div>

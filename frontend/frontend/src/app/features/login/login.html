@@ -1,0 +1,31 @@
+<div class="flex min-h-screen items-center justify-center p-4">
+  <div class="w-full max-w-sm rounded-2xl bg-white p-8 shadow-lg">
+    <a routerLink="/" class="block"><img src="logo-cliente.png" alt="Cap'n checo's Ottoman Empire" class="mx-auto h-24 w-auto" /></a>
+    <h1 class="mt-6 text-2xl font-semibold">Iniciar sesión</h1>
+    <p class="mb-6 text-sm text-slate-500">Ingresa con tu cuenta</p>
+
+    <form (ngSubmit)="entrar()" class="flex flex-col gap-4">
+      <label class="flex flex-col text-sm">
+        <span class="mb-1 text-slate-600">Correo</span>
+        <input type="email" name="correo" [(ngModel)]="correo" required class="rounded-lg border border-stone-300 px-3 py-2" />
+      </label>
+      <label class="flex flex-col text-sm">
+        <span class="mb-1 text-slate-600">Contraseña</span>
+        <input type="password" name="password" [(ngModel)]="password" required class="rounded-lg border border-stone-300 px-3 py-2" />
+      </label>
+
+      @if (error) {
+        <p class="text-sm text-cc-red">{{ error }}</p>
+      }
+
+      <button type="submit" [disabled]="cargando" class="rounded-lg bg-cc-amber px-4 py-2.5 font-semibold text-slate-900 hover:bg-cc-amber-hover disabled:opacity-60">
+        Entrar
+      </button>
+      <a routerLink="/" class="rounded-lg border border-stone-300 px-4 py-2.5 text-center text-sm hover:bg-stone-50">Volver a la página</a>
+    </form>
+
+    <p class="mt-6 text-center text-sm">
+      ¿No tienes cuenta? <a routerLink="/registro" class="underline">Regístrate</a>
+    </p>
+  </div>
+</div>

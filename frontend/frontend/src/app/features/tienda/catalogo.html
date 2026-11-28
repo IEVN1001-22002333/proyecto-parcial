@@ -1,0 +1,103 @@
+<div class="space-y-10">
+  <!-- Encabezado -->
+  <div class="space-y-4 pt-4">
+    <p appReveal="fade" class="text-xs tracking-[0.3em] text-slate-500">COLECCIÓN</p>
+    <h1 appReveal="group" class="text-4xl font-medium leading-tight tracking-tight md:text-6xl">
+      <span class="linea"><span style="--i: 0">Catálogo de productos</span></span>
+    </h1>
+    <p appReveal [revealDelay]="200" class="text-slate-500">Escritorio, cómoda, base de cama, estantería y mesa</p>
+  </div>
+
+  <!-- Búsqueda y orden -->
+  <div appReveal [revealDelay]="250" class="flex flex-wrap items-center justify-between gap-4 border-y border-stone-300/80 py-4">
+    <label class="relative block w-full sm:w-80">
+      <span class="sr-only">Buscar en el catálogo</span>
+      <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">⌕</span>
+      <input
+        type="search"
+        [value]="busqueda"
+        (input)="buscar($event)"
+        placeholder="Buscar una pieza…"
+        class="w-full rounded-full border border-stone-300 bg-white/70 py-2.5 pl-10 pr-4 text-sm outline-none transition duration-300 placeholder:text-slate-400 focus:border-cc-brand focus:bg-white focus:ring-4 focus:ring-cc-brand/10"
+      />
+    </label>
+
+    <div class="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Ordenar">
+      @for (o of ordenes; track o.valor) {
+        <button
+          type="button"
+          (click)="orden = o.valor"
+          class="rounded-full border px-4 py-2 transition-all duration-300"
+          [class]="orden === o.valor ? 'border-cc-brand bg-cc-brand text-white' : 'border-stone-300 hover:border-slate-800 hover:bg-white'"
+        >{{ o.etiqueta }}</button>
+      }
+    </div>
+  </div>
+
+  @if (errorCarga) { <p class="text-sm text-cc-red">{{ errorCarga }}</p> }
+
+  <!-- Cargando -->
+  @if (cargando) {
+    <div class="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      @for (n of esqueletos; track n) {
+        <div>
+          <div class="esqueleto aspect-[4/5] rounded-3xl"></div>
+          <div class="esqueleto mt-4 h-4 w-2/3 rounded-full"></div>
+          <div class="esqueleto mt-2 h-4 w-1/3 rounded-full"></div>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="text-sm text-slate-500" aria-live="polite">{{ visibles().length }} {{ visibles().length === 1 ? 'pieza' : 'piezas' }}</p>
+
+    <div class="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      @for (p of visibles(); track p.id; let i = $index) {
+        <article appReveal [revealDelay]="(i % 4) * 90" class="group flex flex-col">
+          <a [routerLink]="['/producto', p.id]" class="relative block aspect-[4/5] overflow-hidden rounded-3xl bg-white ring-1 ring-stone-200/80" [attr.aria-label]="'Ver detalle de ' + p.nombre">
+            @if (fotoDe(p)) {
+              <img [src]="fotoDe(p)" [alt]="p.nombre" loading="lazy" class="h-full w-full object-cover transition-transform duration-[1400ms] ease-fluid group-hover:scale-[1.07]" />
+            } @else {
+              <div class="flex h-full w-full items-center justify-center bg-stone-200/70 text-sm text-slate-500 transition-transform duration-[1400ms] ease-fluid group-hover:scale-[1.07]">Sin foto</div>
+            }
+            <span class="vidrio absolute bottom-4 left-4 translate-y-3 rounded-full px-4 py-2 text-xs font-semibold opacity-0 transition-all duration-500 ease-fluid group-hover:translate-y-0 group-hover:opacity-100">Ver detalle →</span>
+          </a>
+
+          <div class="mt-4 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <a [routerLink]="['/producto', p.id]" class="link-anim block truncate font-medium">{{ p.nombre }}</a>
+              <p class="mt-0.5 text-sm text-slate-600">{{ p.precio_base | number:'1.0-0' }} MXN</p>
+              @if (!p.disponible) { <p class="mt-0.5 text-xs text-amber-700">Sobre pedido: entrega más tardada</p> }
+            </div>
+            <button
+              type="button"
+              (click)="agregar(p)"
+              class="shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all duration-500 ease-fluid hover:-translate-y-0.5 active:scale-95"
+              [class]="agregadoId === p.id ? 'bg-cc-brand text-white' : 'bg-cc-amber text-slate-900 hover:bg-cc-amber-hover'"
+            >{{ agregadoId === p.id ? '✓ Agregado' : '+ Agregar' }}</button>
+          </div>
+        </article>
+      } @empty {
+        <div class="col-span-full flex flex-col items-center gap-4 py-20 text-center">
+          <p class="text-2xl font-medium tracking-tight">
+            {{ productos.length ? 'No encontramos piezas con esa búsqueda' : 'Aún no hay productos disponibles.' }}
+          </p>
+          @if (productos.length) {
+            <button type="button" (click)="limpiar()" class="btn-ghost">Ver todo el catálogo</button>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Aviso al agregar -->
+  @if (mensaje) {
+    <div
+      role="status"
+      class="aviso vidrio fixed bottom-6 left-1/2 z-50 flex max-w-[92vw] items-center gap-4 rounded-full py-2.5 pl-5 pr-2.5 text-sm"
+      [class.saliendo]="mensajeSaliendo"
+    >
+      <span class="font-medium text-slate-900">{{ mensaje }}</span>
+      <a routerLink="/carrito" class="rounded-full bg-cc-brand px-4 py-2 text-xs font-semibold text-white transition-colors duration-300 hover:bg-cc-brand/85">Ver carrito</a>
+    </div>
+  }
+</div>
