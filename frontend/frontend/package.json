@@ -4,6 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --host 0.0.0.0",
+    "tunel": "ng serve --host 0.0.0.0 --proxy-config proxy.conf.json --allowed-hosts .trycloudflare.com .ngrok-free.app .ngrok-free.dev .ngrok.app",
+    "pwa": "ng build && node servidor-pwa.mjs",
+    "servir-pwa": "node servidor-pwa.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
